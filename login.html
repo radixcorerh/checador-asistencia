@@ -77,7 +77,8 @@
       color: #294037;
       margin-bottom: 6px;
     }
-    input[type="email"] {
+    input[type="email"],
+    input[type="url"] {
       width: 100%;
       height: 48px;
       border: 1.5px solid #cfdcd4;
@@ -88,7 +89,8 @@
       outline: none;
       transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input[type="email"]:focus {
+    input[type="email"]:focus,
+    input[type="url"]:focus {
       border-color: #163d32;
       box-shadow: 0 0 0 3px rgba(22, 61, 50, 0.14);
     }
@@ -144,7 +146,7 @@
     </p>
 
     <form onsubmit="event.preventDefault(); validarCorreoAdmin();">
-      <label for="inpCorreoAdmin">Correo Administrador *Daniel</label>
+      <label for="inpCorreoAdmin">Correo Administrador *</label>
       <input
         type="email"
         id="inpCorreoAdmin"
@@ -152,6 +154,16 @@
         autocomplete="email"
         required
       >
+
+      <div id="bloqueApiExterna" style="display:none; margin-top:14px;">
+        <label for="inpApiExecUrl">URL Web App Checador (Google Apps Script /exec) *</label>
+        <input
+          type="url"
+          id="inpApiExecUrl"
+          placeholder="https://script.google.com/macros/s/.../exec"
+          style="font-family:monospace; font-size:12px;"
+        >
+      </div>
 
       <div id="msgLoginBox" class="alerta"></div>
 
@@ -166,17 +178,90 @@
   </main>
 
   <script>
-    const APP_URL = "<?= obtenerUrlAplicacion() ?>";
+    const RAW_APP_URL = "<?= obtenerUrlAplicacion() ?>";
+    const ES_GAS = !RAW_APP_URL.includes("<?=") && typeof google !== 'undefined' && Boolean(google.script && google.script.run);
+    const API_STORAGE_KEY = 'radix_checador_api_url';
 
-    // Si esta tablet ya cuenta con vinculación activa, redirigir directo al Kiosco
-    (function verificarTerminalVinculada() {
+    (function inicializarEntornoLogin() {
+      try {
+        const qs = new URLSearchParams(window.location.search);
+        const apiParam = (qs.get('api') || '').trim();
+        if (apiParam && /^https?:\/\//i.test(apiParam)) {
+          localStorage.setItem(API_STORAGE_KEY, apiParam);
+        }
+      } catch (e) {}
+
+      const bloqueApi = document.getElementById('bloqueApiExterna');
+      const inpApi = document.getElementById('inpApiExecUrl');
+      if (!ES_GAS && bloqueApi && inpApi) {
+        bloqueApi.style.display = 'block';
+        inpApi.value = localStorage.getItem(API_STORAGE_KEY) || '';
+      }
+
+      // Si esta tablet ya cuenta con vinculación activa, redirigir directo al Kiosco
       const tokDisp = localStorage.getItem('radix_token_dispositivo');
       const tokSis = localStorage.getItem('radix_token_sistema');
       const idBd = localStorage.getItem('radix_id_bd_asistencia');
-      if (tokDisp && tokSis && idBd) {
-        window.top.location.href = APP_URL + '?page=asistencia';
+      const apiGuardada = localStorage.getItem(API_STORAGE_KEY);
+      if (tokDisp && tokSis && idBd && (ES_GAS || apiGuardada)) {
+        irAPagina('asistencia');
       }
     })();
+
+    function irAPagina(pagina) {
+      if (ES_GAS) {
+        window.top.location.href = RAW_APP_URL + '?page=' + encodeURIComponent(pagina);
+      } else {
+        window.location.href = pagina + '.html';
+      }
+    }
+
+    function obtenerApiUrlLogin() {
+      const inp = document.getElementById('inpApiExecUrl');
+      const val = inp ? inp.value.trim() : '';
+      if (val) {
+        localStorage.setItem(API_STORAGE_KEY, val);
+        return val;
+      }
+      return (localStorage.getItem(API_STORAGE_KEY) || '').trim();
+    }
+
+    function invocarChecador(accion, fnGas, gasArgs, postPayload) {
+      if (ES_GAS) {
+        return new Promise(function(resolve, reject) {
+          const runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(function(err) {
+              reject(new Error((err && err.message) ? err.message : String(err || 'Error GAS')));
+            });
+          runner[fnGas].apply(runner, gasArgs || []);
+        });
+      }
+
+      const apiUrl = obtenerApiUrlLogin();
+      if (!apiUrl || !/^https?:\/\//i.test(apiUrl)) {
+        return Promise.reject(new Error('Pega primero la URL Web App (/exec) de tu proyecto Checador en Google Apps Script.'));
+      }
+
+      return fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ accion: accion }, postPayload || {}))
+      }).then(function(r) {
+        return r.text().then(function(txt) {
+          try {
+            return JSON.parse(txt);
+          } catch (e) {
+            throw new Error('Respuesta no JSON del servidor GAS. Verifica que la Web App esté publicada para "Cualquier persona".');
+          }
+        });
+      }).then(function(res) {
+        if (res && res.correcto === false) {
+          throw new Error(res.error || 'Error en el servidor del Checador.');
+        }
+        return res;
+      });
+    }
 
     function validarCorreoAdmin() {
       const correo = document.getElementById('inpCorreoAdmin').value.trim();
@@ -194,8 +279,8 @@
       btn.disabled = true;
       btn.textContent = 'Validando en Radix Master...';
 
-      google.script.run
-        .withSuccessHandler(function(res) {
+      invocarChecador('validar_admin', 'validarCorreoAdminMasterServidor', [correo], { correo: correo })
+        .then(function(res) {
           if (!res || !res.exito || !res.token_sesion) {
             btn.disabled = false;
             btn.textContent = 'Continuar a Administración';
@@ -214,15 +299,14 @@
           localStorage.setItem('radix_id_carpeta_json', res.id_carpeta_json || '');
           localStorage.setItem('radix_id_carpeta_qr', res.id_carpeta_qr || '');
 
-          window.top.location.href = APP_URL + '?page=admin';
+          irAPagina('admin');
         })
-        .withFailureHandler(function(err) {
+        .catch(function(err) {
           btn.disabled = false;
           btn.textContent = 'Continuar a Administración';
           msg.textContent = (err && err.message) ? err.message : 'Error al validar administrador.';
           msg.classList.add('visible');
-        })
-        .validarCorreoAdminMasterServidor(correo);
+        });
     }
   </script>
 </body>
