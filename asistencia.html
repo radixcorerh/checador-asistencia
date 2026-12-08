@@ -400,6 +400,21 @@
       </button>
     </div>
 
+    <div id="bloqueApiKiosco" style="display:none; margin-top:12px;">
+      <label for="inpApiKiosco" style="display:block; font-size:12px; font-weight:700; color:#294037; margin-bottom:6px;">
+        URL Web App Checador (Google Apps Script /exec)
+      </label>
+      <input
+        type="url"
+        id="inpApiKiosco"
+        placeholder="https://script.google.com/macros/s/.../exec"
+        style="width:100%; height:44px; border:1.5px solid #cfdcd4; border-radius:10px; padding:0 12px; font:500 12px monospace;"
+      >
+      <button type="button" class="btn-principal" style="margin-top:8px;" onclick="guardarApiYReintentar()">
+        Guardar URL y Conectar
+      </button>
+    </div>
+
     <button type="button" id="btnIrLogin" class="btn-secundario" style="display:none; margin-top:12px;" onclick="irALogin()">
       Ir a Configuración (Admin)
     </button>
@@ -535,7 +550,9 @@
 </main>
 
 <script>
-const APP_URL = "<?= obtenerUrlAplicacion() ?>";
+const RAW_APP_URL = "<?= obtenerUrlAplicacion() ?>";
+const ES_GAS = !RAW_APP_URL.includes("<?=") && typeof google !== 'undefined' && Boolean(google.script && google.script.run);
+const API_STORAGE_KEY = 'radix_checador_api_url';
 
 const KEYS = {
   TOKEN_SISTEMA: 'radix_token_sistema',
@@ -557,7 +574,7 @@ const MINUTOS_ANTIPASSBACK = 3;
 const INTERVALO_ENVIO_MS = 15000;
 const INTERVALO_PADRON_MS = 900000;
 const TIEMPO_REPOSO_CAMARA_MS = 180000;
-const UMBRAL_DISTANCIA_FACIAL = 0.50;
+const UMBRAL_DISTANCIA_FACIAL = 0.56;
 
 let infoDispositivoActual = null;
 let enviandoPaquete = false;
@@ -567,6 +584,7 @@ let facialStream = null;
 let facialScanTimer = null;
 let faceApiCargado = false;
 let faceApiModelosListos = false;
+let promesaMotorFacial = null;
 let camaraActiva = false;
 let camaraPausada = false;
 let modoEscaneoActual = 'QR';
@@ -577,6 +595,67 @@ let bufferLectorUSB = '';
 let ultimoKeyTimestamp = 0;
 let operadorManualActual = null;
 let ultimaGeo = null;
+
+function obtenerApiUrl() {
+  const inp = document.getElementById('inpApiKiosco');
+  const valInp = inp ? inp.value.trim() : '';
+  if (valInp && /^https?:\/\//i.test(valInp)) {
+    localStorage.setItem(API_STORAGE_KEY, valInp);
+    return valInp;
+  }
+  return (localStorage.getItem(API_STORAGE_KEY) || '').trim();
+}
+
+function guardarApiYReintentar() {
+  const inp = document.getElementById('inpApiKiosco');
+  const val = inp ? inp.value.trim() : '';
+  const box = document.getElementById('estadoValidacion');
+  if (!val || !/^https?:\/\//i.test(val)) {
+    box.className = 'estado-box error';
+    box.textContent = 'Ingresa una URL Web App (/exec) válida de Google Apps Script.';
+    return;
+  }
+  localStorage.setItem(API_STORAGE_KEY, val);
+  document.getElementById('bloqueApiKiosco').style.display = 'none';
+  arrancarTerminal();
+}
+
+function invocarChecador(accion, fnGas, gasArgs, postPayload) {
+  if (ES_GAS) {
+    return new Promise(function(resolve, reject) {
+      const runner = google.script.run
+        .withSuccessHandler(resolve)
+        .withFailureHandler(function(err) {
+          reject(new Error((err && err.message) ? err.message : String(err || 'Error GAS')));
+        });
+      runner[fnGas].apply(runner, gasArgs || []);
+    });
+  }
+
+  const apiUrl = obtenerApiUrl();
+  if (!apiUrl || !/^https?:\/\//i.test(apiUrl)) {
+    return Promise.reject(new Error('Falta configurar la URL Web App (/exec) del Checador en Google Apps Script.'));
+  }
+
+  return fetch(apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(Object.assign({ accion: accion }, postPayload || {}))
+  }).then(function(r) {
+    return r.text().then(function(txt) {
+      try {
+        return JSON.parse(txt);
+      } catch (e) {
+        throw new Error('Respuesta no JSON del servidor GAS. Verifica permisos "Cualquier persona".');
+      }
+    });
+  }).then(function(res) {
+    if (res && res.correcto === false) {
+      throw new Error(res.error || 'Error en servidor del Checador.');
+    }
+    return res;
+  });
+}
 
 // Reloj en vivo
 setInterval(() => {
@@ -604,7 +683,7 @@ function capturarGeoPasiva() {
         ultimaGeo = {
           lat: Number(pos.coords.latitude.toFixed(6)),
           lng: Number(pos.coords.longitude.toFixed(6)),
-          precision_m: Math.round(pos.coords.longitude ? pos.coords.accuracy : 0)
+          precision_m: Math.round(pos.coords.accuracy || 0)
         };
       },
       function() {},
@@ -613,14 +692,38 @@ function capturarGeoPasiva() {
   } catch (e) {}
 }
 
+function obtenerParametrosUrlDual(callback) {
+  if (ES_GAS && typeof google !== 'undefined' && google.script && google.script.url) {
+    google.script.url.getLocation(function(location) {
+      callback((location && location.parameter) ? location.parameter : {});
+    });
+    return;
+  }
+  const params = {};
+  try {
+    const qs = new URLSearchParams(window.location.search);
+    qs.forEach(function(val, key) { params[key] = val; });
+  } catch (e) {}
+  callback(params);
+}
+
 function arrancarTerminal() {
-  google.script.url.getLocation(function(location) {
-    const params = (location && location.parameter) ? location.parameter : {};
+  obtenerParametrosUrlDual(function(params) {
+    if (params.api && /^https?:\/\//i.test(String(params.api).trim())) {
+      localStorage.setItem(API_STORAGE_KEY, String(params.api).trim());
+    }
+
+    if (!ES_GAS && !obtenerApiUrl()) {
+      document.getElementById('bloqueApiKiosco').style.display = 'block';
+      bloquearAcceso('Pega la URL Web App (/exec) de Google Apps Script para conectar esta terminal.', true);
+      return;
+    }
 
     // Caso 1: Llega enlace de activación (?pair=...) -> exige PIN de 1 solo uso
     if (params.pair) {
       pairTokenPendiente = String(params.pair).trim();
       document.getElementById('tituloGate').textContent = 'Activar nueva terminal';
+      document.getElementById('estadoValidacion').className = 'estado-box';
       document.getElementById('estadoValidacion').textContent =
         'Enlace de vinculación detectado. Confirma con el PIN de 6 dígitos para autorizar este dispositivo.';
       document.getElementById('bloquePinActivacion').style.display = 'block';
@@ -639,8 +742,18 @@ function arrancarTerminal() {
       return;
     }
 
-    google.script.run
-      .withSuccessHandler(function(resp) {
+    invocarChecador(
+      'validar_terminal',
+      'validarTerminalActiva',
+      [tokSis, tokDisp, idBd, eco],
+      {
+        token_sistema: tokSis,
+        token_dispositivo: tokDisp,
+        id_bd_asistencia: idBd,
+        ecosistema: eco
+      }
+    )
+      .then(function(resp) {
         if (!resp || resp.valido !== true || !resp.dispositivo) {
           if (resp && /revocada|inactivo|no autorizado|no coincide/i.test(resp.mensaje || '')) {
             limpiarCredencialesTerminal();
@@ -650,8 +763,9 @@ function arrancarTerminal() {
         }
         activarInterfazOperativa(resp.dispositivo);
       })
-      .withFailureHandler(err => bloquearAcceso(err.message || 'Error validando terminal.', true))
-      .validarTerminalActiva(tokSis, tokDisp, idBd, eco);
+      .catch(function(err) {
+        bloquearAcceso((err && err.message) ? err.message : 'Error validando terminal.', true);
+      });
   });
 }
 
@@ -671,8 +785,13 @@ function confirmarActivacionPin() {
   box.className = 'estado-box';
   box.textContent = 'Verificando PIN en servidor y consumiendo enlace único...';
 
-  google.script.run
-    .withSuccessHandler(function(resp) {
+  invocarChecador(
+    'activar_terminal',
+    'activarTerminalConPin',
+    [pairTokenPendiente, pin],
+    { pair_token: pairTokenPendiente, pin: pin }
+  )
+    .then(function(resp) {
       if (!resp || !resp.autorizado) {
         btn.disabled = false;
         btn.textContent = 'Autorizar esta Terminal';
@@ -691,19 +810,18 @@ function confirmarActivacionPin() {
       localStorage.setItem(KEYS.ECOSISTEMA, resp.ecosistema || 'GOOGLE');
 
       try {
-        window.history.replaceState({}, '', '?page=asistencia');
+        window.history.replaceState({}, '', ES_GAS ? '?page=asistencia' : 'asistencia.html');
       } catch (e) {}
 
       activarInterfazOperativa(resp.dispositivo);
     })
-    .withFailureHandler(function(err) {
+    .catch(function(err) {
       btn.disabled = false;
       btn.textContent = 'Autorizar esta Terminal';
       box.className = 'estado-box error';
       box.textContent = (err && err.message) ? err.message : 'Error al validar el PIN.';
       document.getElementById('btnIrLogin').style.display = 'block';
-    })
-    .activarTerminalConPin(pairTokenPendiente, pin);
+    });
 }
 
 function activarInterfazOperativa(dispositivo) {
@@ -728,6 +846,7 @@ function activarInterfazOperativa(dispositivo) {
   } else if (tipoReg.includes('FACIAL')) {
     modoEscaneoActual = 'QR';
     document.getElementById('btnModoFacial').style.display = 'block';
+    document.getElementById('btnModoFacial').textContent = 'Cambiar a Facial';
     cargarMotorFacialOpcional();
   } else {
     modoEscaneoActual = 'QR';
@@ -747,6 +866,13 @@ function activarInterfazOperativa(dispositivo) {
 
   sincronizarPadronLocal();
   iniciarMotorPaquetes();
+
+  // En host externo HTTPS (GitHub Pages), encender cámara automáticamente para operación inmediata
+  if (!ES_GAS) {
+    setTimeout(function() {
+      if (!camaraActiva) iniciarCamara();
+    }, 350);
+  }
 }
 
 function bloquearAcceso(mensaje, mostrarBtnLogin) {
@@ -765,7 +891,11 @@ function limpiarCredencialesTerminal() {
 }
 
 function irALogin() {
-  window.top.location.href = APP_URL + '?page=login';
+  if (ES_GAS) {
+    window.top.location.href = RAW_APP_URL + '?page=login';
+  } else {
+    window.location.href = 'login.html';
+  }
 }
 
 // ====================================================
@@ -781,8 +911,13 @@ function sincronizarPadronLocal() {
   box.className = 'estado-box';
   box.textContent = 'Actualizando padrón...';
 
-  google.script.run
-    .withSuccessHandler(function(resp) {
+  invocarChecador(
+    'obtener_padron',
+    'obtenerPadronKiosco',
+    [tokDisp, idBd, eco],
+    { token_dispositivo: tokDisp, id_bd_asistencia: idBd, ecosistema: eco }
+  )
+    .then(function(resp) {
       const lista = Array.isArray(resp) ? resp : (resp && Array.isArray(resp.colaboradores) ? resp.colaboradores : []);
       const gafetesVis = (resp && Array.isArray(resp.visitantes_gafetes)) ? resp.visitantes_gafetes : [];
 
@@ -796,12 +931,11 @@ function sincronizarPadronLocal() {
       const conRostro = lista.filter(p => Array.isArray(p.descriptor_facial) && p.descriptor_facial.length > 0).length;
       box.textContent = 'En línea · ' + lista.length + ' colaboradores (' + conRostro + ' biométricos) · ' + gafetesVis.length + ' gafetes vis.';
     })
-    .withFailureHandler(function(err) {
+    .catch(function(err) {
       const cache = JSON.parse(localStorage.getItem(KEYS.PADRON) || '{}');
       box.className = 'estado-box error';
       box.textContent = 'Modo offline · ' + Object.keys(cache).length + ' activos (' + ((err && err.message) || 'sin red') + ')';
-    })
-    .obtenerPadronKiosco(tokDisp, idBd, eco);
+    });
 }
 
 function actualizarSelectorGafetesVisitantes(gafetes) {
@@ -912,24 +1046,39 @@ function iniciarCamara() {
 }
 
 function cargarMotorFacialOpcional() {
-  if (faceApiCargado || typeof window.faceapi !== 'undefined') {
-    faceApiCargado = true;
-    return;
-  }
-  const sc = document.createElement('script');
-  sc.src = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js';
-  sc.async = true;
-  sc.onload = async function() {
-    faceApiCargado = true;
-    try {
-      const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-      await window.faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-      await window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL);
-      await window.faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-      faceApiModelosListos = true;
-    } catch (e) {}
-  };
-  document.head.appendChild(sc);
+  if (promesaMotorFacial) return promesaMotorFacial;
+  promesaMotorFacial = new Promise(function(resolve) {
+    const cargarModelos = async function() {
+      faceApiCargado = true;
+      if (faceApiModelosListos) {
+        resolve(true);
+        return;
+      }
+      try {
+        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+        await window.faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        await window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL);
+        await window.faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+        faceApiModelosListos = true;
+        resolve(true);
+      } catch (e) {
+        resolve(false);
+      }
+    };
+
+    if (faceApiCargado || typeof window.faceapi !== 'undefined') {
+      cargarModelos();
+      return;
+    }
+
+    const sc = document.createElement('script');
+    sc.src = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js';
+    sc.async = true;
+    sc.onload = cargarModelos;
+    sc.onerror = function() { resolve(false); };
+    document.head.appendChild(sc);
+  });
+  return promesaMotorFacial;
 }
 
 function iniciarCamaraFacial() {
@@ -941,27 +1090,41 @@ function iniciarCamaraFacial() {
   readerEl.style.display = 'none';
   video.style.display = 'block';
   msgEl.style.display = 'block';
-  msgEl.textContent = 'Activando cámara biométrica...';
+  msgEl.textContent = faceApiModelosListos
+    ? 'Activando cámara biométrica...'
+    : 'Activando cámara y descargando modelos biométricos 128D...';
 
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     msgEl.textContent = 'Cámara no disponible en este navegador.';
     return;
   }
 
+  const promModelos = cargarMotorFacialOpcional();
+
   navigator.mediaDevices.getUserMedia({ video: { facingMode: facingModeActual } })
     .then(function(stream) {
       facialStream = stream;
       video.srcObject = stream;
       camaraActiva = true;
-      msgEl.style.display = 'none';
       btn.textContent = 'Pausar Cámara';
       reiniciarTemporizadorReposo();
+
+      promModelos.then(function(ok) {
+        if (!camaraActiva) return;
+        if (ok) {
+          msgEl.style.display = 'none';
+        } else {
+          msgEl.style.display = 'block';
+          msgEl.textContent = 'No se pudieron cargar los modelos faciales 128D. Verifica conexión a internet.';
+        }
+      });
 
       clearInterval(facialScanTimer);
       facialScanTimer = setInterval(intentarMatchFacialEnVivo, 1400);
     })
     .catch(function(err) {
       camaraActiva = false;
+      btn.textContent = 'Reintentar Cámara';
       msgEl.style.display = 'block';
       msgEl.textContent = 'No se pudo iniciar cámara facial: ' + err;
     });
@@ -974,7 +1137,7 @@ async function intentarMatchFacialEnVivo() {
 
   try {
     const det = await window.faceapi
-      .detectSingleFace(video, new window.faceapi.TinyFaceDetectorOptions())
+      .detectSingleFace(video, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
       .withFaceLandmarks(true)
       .withFaceDescriptor();
 
@@ -995,11 +1158,27 @@ function procesarDescriptorFacial(descriptorVector) {
   }
 
   const padron = JSON.parse(localStorage.getItem(KEYS.PADRON) || '{}');
+  const enrollees = Object.values(padron).filter(
+    c => Array.isArray(c.descriptor_facial) && c.descriptor_facial.length === descriptorVector.length
+  );
+
+  if (enrollees.length === 0) {
+    reproducirTono(false);
+    actualizarVisorColaborador(
+      'rechazo',
+      'Sin Biométricos 128D',
+      'Padrón sin rostros enrolados',
+      'Enrola la foto en Expediente (Radix Core) y actualiza el padrón',
+      '',
+      ''
+    );
+    return;
+  }
+
   let mejorColab = null;
   let mejorDist = Infinity;
 
-  Object.values(padron).forEach(colab => {
-    if (!Array.isArray(colab.descriptor_facial) || colab.descriptor_facial.length !== descriptorVector.length) return;
+  enrollees.forEach(colab => {
     let suma = 0;
     for (let i = 0; i < descriptorVector.length; i++) {
       const diff = Number(descriptorVector[i]) - Number(colab.descriptor_facial[i]);
@@ -1185,8 +1364,13 @@ function desbloquearModoManual() {
   const idBd = localStorage.getItem(KEYS.ID_BD);
   const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
 
-  google.script.run
-    .withSuccessHandler(function(resp) {
+  invocarChecador(
+    'validar_manual',
+    'validarUsuarioManualKioscoServidor',
+    [tokDisp, idBd, usr, pwd, eco],
+    { token_dispositivo: tokDisp, id_bd_asistencia: idBd, usuario: usr, password: pwd, ecosistema: eco }
+  )
+    .then(function(resp) {
       btn.disabled = false;
       btn.textContent = 'Acceder';
       if (!resp || !resp.autorizado) {
@@ -1203,13 +1387,12 @@ function desbloquearModoManual() {
       lbl.textContent = 'Autorizado: ' + operadorManualActual;
       lbl.style.display = 'inline';
     })
-    .withFailureHandler(function(err) {
+    .catch(function(err) {
       btn.disabled = false;
       btn.textContent = 'Acceder';
       errBox.textContent = (err && err.message) ? err.message : 'Error validando usuario.';
       errBox.style.display = 'block';
-    })
-    .validarUsuarioManualKioscoServidor(tokDisp, idBd, usr, pwd, eco);
+    });
 }
 
 function bloquearModoManual() {
@@ -1264,9 +1447,22 @@ function registrarVisitaManual() {
   const tokDisp = localStorage.getItem(KEYS.TOKEN_DISPOSITIVO);
   const idBd = localStorage.getItem(KEYS.ID_BD);
   const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
+  const datosVisita = {
+    nombre: nombre,
+    empresa: empresa,
+    anfitrion: anfitrion,
+    tipo: tipo,
+    id_gafete: idGafete,
+    autorizado_por: operadorManualActual
+  };
 
-  google.script.run
-    .withSuccessHandler(function(resp) {
+  invocarChecador(
+    'registrar_visita_manual',
+    'registrarVisitaManualKioscoServidor',
+    [tokDisp, idBd, datosVisita, eco],
+    { token_dispositivo: tokDisp, id_bd_asistencia: idBd, datos_visita: datosVisita, ecosistema: eco }
+  )
+    .then(function() {
       document.getElementById('inpVisNombre').value = '';
       document.getElementById('inpVisEmpresa').value = '';
       document.getElementById('inpVisAnfitrion').value = '';
@@ -1281,18 +1477,10 @@ function registrarVisitaManual() {
       );
       sincronizarPadronLocal();
     })
-    .withFailureHandler(function(err) {
+    .catch(function(err) {
       reproducirTono(false);
       actualizarVisorColaborador('rechazo', 'Error en Visita', nombre, (err && err.message) || 'No se pudo guardar visita', '', '');
-    })
-    .registrarVisitaManualKioscoServidor(tokDisp, idBd, {
-      nombre: nombre,
-      empresa: empresa,
-      anfitrion: anfitrion,
-      tipo: tipo,
-      id_gafete: idGafete,
-      autorizado_por: operadorManualActual
-    }, eco);
+    });
 }
 
 // ====================================================
@@ -1443,8 +1631,18 @@ function enviarPaqueteAlServidor() {
   const loteAEnviar = cola.slice(0, 25);
   const idsEnviados = new Set(loteAEnviar.map(m => m.id_marcacion));
 
-  google.script.run
-    .withSuccessHandler(function(resp) {
+  invocarChecador(
+    'procesar_marcaciones',
+    'procesarPaqueteMarcaciones',
+    [tokDisp, loteAEnviar, idBd, eco],
+    {
+      token_dispositivo: tokDisp,
+      lote_marcaciones: loteAEnviar,
+      id_bd_asistencia: idBd,
+      ecosistema: eco
+    }
+  )
+    .then(function(resp) {
       enviandoPaquete = false;
       if (resp && resp.correcto) {
         const colaActual = JSON.parse(localStorage.getItem(KEYS.COLA) || '[]');
@@ -1453,8 +1651,7 @@ function enviarPaqueteAlServidor() {
         actualizarContadorCola();
       }
     })
-    .withFailureHandler(() => { enviandoPaquete = false; })
-    .procesarPaqueteMarcaciones(tokDisp, loteAEnviar, idBd, eco);
+    .catch(function() { enviandoPaquete = false; });
 }
 
 function actualizarContadorCola() {
