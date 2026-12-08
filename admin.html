@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radix Asistencia · Administración de Dispositivos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f2f6f3;
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      color: #1b2b24;
+    }
+    header {
+      background: #163d32;
+      color: #ffffff;
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+    }
+    header b { font-size: 17px; font-weight: 800; }
+    header small { color: #b9d1c4; font-size: 12px; display: block; margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 16px;
+      background: #163d32;
+      color: #ffffff;
+      font: 700 13px 'DM Sans', sans-serif;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    button:hover { background: #1d5142; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-sec {
+      background: #eef3ef;
+      color: #163d32;
+      border: 1px solid #d5e0d9;
+    }
+    .btn-sec:hover { background: #e2ebe5; }
+    .btn-danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .btn-danger:hover { background: #fee2e2; }
+
+    main {
+      width: min(100% - 32px, 1080px);
+      margin: 28px auto 48px;
+      display: grid;
+      gap: 20px;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; color: #10261f; }
+    .subtitulo { margin: 4px 0 0; color: #5d6f67; font-size: 13px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dde6e0;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(22, 61, 50, 0.04);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-head h3 { margin: 0; font-size: 16px; color: #133128; }
+
+    .tabla { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #edf2ee; }
+    th { color: #677970; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      background: #e6f2eb;
+      color: #1d5d3f;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    label { display: block; font-size: 12px; font-weight: 700; color: #31473e; margin-bottom: 6px; }
+    select, input[type="text"] {
+      width: 100%;
+      height: 44px;
+      border: 1.5px solid #d5e0d9;
+      border-radius: 10px;
+      padding: 0 12px;
+      font: 500 13px 'DM Sans', sans-serif;
+      background: #ffffff;
+      color: #16241e;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid #d5e0d9;
+      border-radius: 10px;
+      background: #f8fbf9;
+      font-size: 12px;
+      font-weight: 600;
+      color: #264035;
+      cursor: pointer;
+    }
+    .check-row input { width: 16px; height: 16px; margin: 0; accent-color: #163d32; }
+    .pin-panel {
+      display: none;
+      margin-top: 18px;
+      padding: 20px;
+      border-radius: 16px;
+      background: #f0f7f3;
+      border: 2px solid #2e7d57;
+    }
+    .pin-panel.visible { display: block; }
+    .pin-digits {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 8px;
+      color: #163d32;
+      background: #ffffff;
+      display: inline-block;
+      padding: 10px 22px;
+      border-radius: 14px;
+      border: 1px solid #c7ddd0;
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .url-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .url-box input { flex: 1; min-width: 240px; font-family: monospace; font-size: 12px; background: #ffffff; }
+    .mensaje { margin-top: 12px; font-size: 13px; color: #475d53; font-weight: 500; }
+    .mensaje.error { color: #b91c1c; }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 21, 17, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <b>Radix Asistencia · Administración</b>
+    <small id="lblEmpresaHeader">Cargando empresa...</small>
+  </div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="cargarDispositivos()">Actualizar</button>
+    <button class="btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button>
+  </div>
+</header>
+
+<main>
+  <div class="top-bar">
+    <div>
+      <h1>Terminales y Checadores</h1>
+      <p class="subtitulo">
+        Genera un enlace de activación y PIN temporal de 5 minutos (un solo uso) para vincular cada tablet sin permitir copias de URL.
+      </p>
+    </div>
+    <button onclick="abrirModalNuevo()">+ Nuevo dispositivo</button>
+  </div>
+
+  <!-- CONFIGURACIÓN Y PIN DE VINCULACIÓN -->
+  <section class="card">
+    <div class="card-head">
+      <h3>Vincular dispositivo pendiente</h3>
+    </div>
+
+    <div class="grid-2" style="align-items:end;">
+      <div>
+        <label for="selectorDispositivo">Selecciona el dispositivo</label>
+        <select id="selectorDispositivo">
+          <option value="">Consultando dispositivos...</option>
+        </select>
+      </div>
+      <div>
+        <button id="btnGenerar" style="width:100%; height:44px;" onclick="generarPin()">
+          Generar Enlace + PIN de Activación
+        </button>
+      </div>
+    </div>
+
+    <div id="mensaje" class="mensaje"></div>
+
+    <div id="panelPinResultado" class="pin-panel">
+      <div style="font-size:12px; font-weight:700; color:#1f5e41; text-transform:uppercase;">
+        PIN temporal de un solo uso (vigencia <span id="lblVigenciaMin">5</span> min)
+      </div>
+      <div class="pin-digits" id="lblPinGenerado">------</div>
+      <p style="margin:4px 0 10px; font-size:12px; color:#385447;">
+        Abre este enlace en la tablet que funcionará como checador e ingresa el PIN de arriba. Al activarse, el enlace queda quemado para evitar copias.
+      </p>
+      <div class="url-box">
+        <input type="text" id="inpUrlActivacion" readonly>
+        <button type="button" class="btn-sec" onclick="copiarUrlActivacion()">Copiar enlace</button>
+        <button type="button" onclick="abrirEnNuevaVentana()">Abrir aquí</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABLA PENDIENTES -->
+  <section class="card">
+    <div class="card-head">
+      <h3>Dispositivos disponibles por vincular</h3>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Equipo</th>
+            <th>Ubicación</th>
+            <th>Registro</th>
+            <th>Evento</th>
+            <th>Manual</th>
+          </tr>
+        </thead>
+        <tbody id="tablaDispositivos">
+          <tr><td colspan="7">Consultando dispositivos...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TABLA VINCULADOS -->
+  <section class="card">
+    <div class="card-head">
+      <h3>Terminales activas (vinculadas)</h3>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Ubicación</th>
+            <th>Modo / Evento</th>
+            <th>Manual</th>
+            <th>Última validación</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaVinculados">
+          <tr><td colspan="7">Consultando terminales activas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL ALTA RÁPIDA DE DISPOSITIVO -->
+<div id="modalNuevoDisp" class="modal-bg">
+  <div class="modal-box">
+    <h3 style="margin:0 0 14px;">Registrar nuevo dispositivo</h3>
+    <div class="grid-2">
+      <div style="grid-column: 1 / -1;">
+        <label>Nombre de la terminal *</label>
+        <input type="text" id="inpDispNombre" placeholder="Ej. Tablet Recepción Norte">
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>Ubicación *</label>
+        <input type="text" id="inpDispUbicacion" placeholder="Ej. Acceso Principal Planta">
+      </div>
+      <div>
+        <label>Tipo de equipo</label>
+        <select id="inpDispEquipo">
+          <option value="Tablet">Tablet</option>
+          <option value="Kiosco">Kiosco</option>
+          <option value="Celular">Celular</option>
+          <option value="PC / Lector USB">PC / Lector USB</option>
+        </select>
+      </div>
+      <div>
+        <label>Tipo de registro</label>
+        <select id="inpDispTipoReg">
+          <option value="QR">QR</option>
+          <option value="Facial">Facial</option>
+          <option value="QR + Facial">QR + Facial</option>
+          <option value="Acceso">Acceso</option>
+          <option value="Geolocalización">Geolocalización</option>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>Evento asignado</label>
+        <select id="inpDispEvento">
+          <option value="Ambos">Ambos (Entrada / Salida)</option>
+          <option value="Entrada">Solo Entrada</option>
+          <option value="Salida">Solo Salida</option>
+          <option value="Comedor">Comedor</option>
+          <option value="Acceso">Acceso</option>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label class="check-row">
+          <input type="checkbox" id="inpDispPermiteManual" checked>
+          <span>Permitir checada manual (protegida con usuario/contraseña de BD)</span>
+        </label>
+      </div>
+    </div>
+    <div id="msgModalDisp" class="mensaje error"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
+      <button type="button" class="btn-sec" onclick="cerrarModalNuevo()">Cancelar</button>
+      <button type="button" id="btnGuardarDisp" onclick="guardarNuevoDispositivo()">Guardar dispositivo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const APP_URL = "<?= obtenerUrlAplicacion() ?>";
+  const token = localStorage.getItem('radix_token_sesion');
+  const perfil = localStorage.getItem('radix_perfil');
+
+  if (!token || perfil !== 'admin') {
+    window.top.location.href = APP_URL + '?page=login';
+  }
+
+  let confirmandoRevocarId = null;
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const emp = localStorage.getItem('radix_empresa') || 'Cliente Radix';
+    const eco = localStorage.getItem('radix_ecosistema') || 'GOOGLE';
+    document.getElementById('lblEmpresaHeader').textContent = emp + ' · ' + eco;
+    cargarDispositivos();
+  });
+
+  function cargarDispositivos() {
+    const tabla = document.getElementById('tablaDispositivos');
+    const tablaVinc = document.getElementById('tablaVinculados');
+    const selector = document.getElementById('selectorDispositivo');
+
+    tabla.innerHTML = '<tr><td colspan="7">Consultando...</td></tr>';
+    tablaVinc.innerHTML = '<tr><td colspan="7">Consultando...</td></tr>';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        const pendientes = (res && res.pendientes) ? res.pendientes : [];
+        const vinculados = (res && res.vinculados) ? res.vinculados : [];
+        if (res && res.empresa) {
+          document.getElementById('lblEmpresaHeader').textContent = res.empresa + ' · ' + (res.ecosistema || 'GOOGLE');
+        }
+
+        // Pendientes
+        tabla.innerHTML = '';
+        selector.innerHTML = '<option value="">Selecciona un dispositivo</option>';
+
+        if (!pendientes.length) {
+          tabla.innerHTML = '<tr><td colspan="7">No hay dispositivos pendientes de vinculación.</td></tr>';
+          selector.innerHTML = '<option value="">No hay dispositivos pendientes</option>';
+        } else {
+          pendientes.forEach(function(d) {
+            const tr = document.createElement('tr');
+            [
+              d.id_dispositivo,
+              d.nombre,
+              d.tipo_equipo,
+              d.ubicacion,
+              d.tipo_registro,
+              d.evento,
+              d.permite_manual ? 'Permitido' : 'No'
+            ].forEach(val => {
+              const td = document.createElement('td');
+              td.textContent = val || '';
+              tr.appendChild(td);
+            });
+            tabla.appendChild(tr);
+
+            const opt = document.createElement('option');
+            opt.value = d.id_dispositivo;
+            opt.textContent = d.nombre + ' · ' + d.ubicacion + ' (' + (d.tipo_registro || 'QR') + ')';
+            selector.appendChild(opt);
+          });
+        }
+
+        // Vinculados
+        tablaVinc.innerHTML = '';
+        if (!vinculados.length) {
+          tablaVinc.innerHTML = '<tr><td colspan="7">Ninguna terminal vinculada actualmente.</td></tr>';
+        } else {
+          vinculados.forEach(function(d) {
+            const tr = document.createElement('tr');
+            [
+              d.id_dispositivo,
+              d.nombre,
+              d.ubicacion,
+              (d.tipo_registro || 'QR') + ' · ' + (d.evento || 'Ambos'),
+              d.permite_manual ? 'Permitido' : 'No',
+              d.ultima_validacion || d.fecha_vinculacion || 'Activa'
+            ].forEach(val => {
+              const td = document.createElement('td');
+              td.textContent = val || '';
+              tr.appendChild(td);
+            });
+            const tdAcc = document.createElement('td');
+            const btn = document.createElement('button');
+            btn.className = 'btn-danger';
+            btn.textContent = (confirmandoRevocarId === d.id_dispositivo) ? 'Confirmar desvinculación' : 'Desvincular';
+            btn.onclick = function() { manejarRevocacion(d.id_dispositivo, btn); };
+            tdAcc.appendChild(btn);
+            tr.appendChild(tdAcc);
+            tablaVinc.appendChild(tr);
+          });
+        }
+      })
+      .withFailureHandler(mostrarError)
+      .obtenerPanelDispositivos(token);
+  }
+
+  function manejarRevocacion(idDisp, btn) {
+    if (confirmandoRevocarId !== idDisp) {
+      confirmandoRevocarId = idDisp;
+      btn.textContent = 'Confirmar desvinculación';
+      setTimeout(() => {
+        if (confirmandoRevocarId === idDisp) {
+          confirmandoRevocarId = null;
+          btn.textContent = 'Desvincular';
+        }
+      }, 4000);
+      return;
+    }
+
+    confirmandoRevocarId = null;
+    btn.disabled = true;
+    btn.textContent = 'Revocando...';
+
+    google.script.run
+      .withSuccessHandler(function() {
+        mostrarMensaje('Terminal ' + idDisp + ' desvinculada. Ya puedes volver a asignarla.', false);
+        cargarDispositivos();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Desvincular';
+        mostrarError(err);
+      })
+      .revocarVinculacionServidor(token, idDisp);
+  }
+
+  function generarPin() {
+    const id = document.getElementById('selectorDispositivo').value;
+    const boton = document.getElementById('btnGenerar');
+    if (!id) {
+      mostrarMensaje('Selecciona un dispositivo de la lista.', true);
+      return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = 'Generando enlace seguro...';
+    mostrarMensaje('Creando PIN temporal de 5 minutos y token en caché...', false);
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        boton.disabled = false;
+        boton.textContent = 'Generar Enlace + PIN de Activación';
+
+        if (!res || res.correcto !== true || !res.pin_visible || !res.url_activacion) {
+          mostrarMensaje('No se recibió un enlace de activación válido.', true);
+          return;
+        }
+
+        document.getElementById('lblPinGenerado').textContent = res.pin_visible;
+        document.getElementById('lblVigenciaMin').textContent = res.duracion_minutos || 5;
+        document.getElementById('inpUrlActivacion').value = res.url_activacion;
+        document.getElementById('panelPinResultado').classList.add('visible');
+        mostrarMensaje('Enlace y PIN generados correctamente para ' + id + '.', false);
+      })
+      .withFailureHandler(function(err) {
+        boton.disabled = false;
+        boton.textContent = 'Generar Enlace + PIN de Activación';
+        mostrarError(err);
+      })
+      .generarPin(token, id);
+  }
+
+  function copiarUrlActivacion() {
+    const inp = document.getElementById('inpUrlActivacion');
+    if (!inp.value) return;
+    navigator.clipboard.writeText(inp.value).then(() => {
+      mostrarMensaje('Enlace de activación copiado al portapapeles.', false);
+    });
+  }
+
+  function abrirEnNuevaVentana() {
+    const url = document.getElementById('inpUrlActivacion').value;
+    if (!url) return;
+    window.open(url, 'RadixAsistencia', 'width=1100,height=800,resizable=yes,scrollbars=yes');
+  }
+
+  function abrirModalNuevo() {
+    document.getElementById('msgModalDisp').textContent = '';
+    document.getElementById('modalNuevoDisp').classList.add('open');
+  }
+
+  function cerrarModalNuevo() {
+    document.getElementById('modalNuevoDisp').classList.remove('open');
+  }
+
+  function guardarNuevoDispositivo() {
+    const nombre = document.getElementById('inpDispNombre').value.trim();
+    const ubicacion = document.getElementById('inpDispUbicacion').value.trim();
+    const tipo_equipo = document.getElementById('inpDispEquipo').value;
+    const tipo_registro = document.getElementById('inpDispTipoReg').value;
+    const evento = document.getElementById('inpDispEvento').value;
+    const permite_manual = Boolean(document.getElementById('inpDispPermiteManual').checked);
+    const msg = document.getElementById('msgModalDisp');
+    const btn = document.getElementById('btnGuardarDisp');
+
+    msg.textContent = '';
+    if (!nombre || !ubicacion) {
+      msg.textContent = 'Nombre y ubicación son obligatorios.';
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
+
+    google.script.run
+      .withSuccessHandler(function() {
+        btn.disabled = false;
+        btn.textContent = 'Guardar dispositivo';
+        document.getElementById('inpDispNombre').value = '';
+        document.getElementById('inpDispUbicacion').value = '';
+        cerrarModalNuevo();
+        mostrarMensaje('Dispositivo registrado correctamente.', false);
+        cargarDispositivos();
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Guardar dispositivo';
+        msg.textContent = (err && err.message) ? err.message : 'Error al registrar.';
+      })
+      .crearDispositivoRapidoServidor(token, { nombre, ubicacion, tipo_equipo, tipo_registro, evento, permite_manual });
+  }
+
+  function mostrarMensaje(texto, esError) {
+    const el = document.getElementById('mensaje');
+    el.textContent = texto || '';
+    el.className = 'mensaje' + (esError ? ' error' : '');
+  }
+
+  function mostrarError(err) {
+    const msg = (err && err.message) ? err.message : 'Ocurrió un error en el servidor.';
+    mostrarMensaje(msg, true);
+    if (/expirado|no válida/i.test(msg)) {
+      localStorage.removeItem('radix_token_sesion');
+      localStorage.removeItem('radix_perfil');
+      setTimeout(() => { window.top.location.href = APP_URL + '?page=login'; }, 1500);
+    }
+  }
+
+  function cerrarSesion() {
+    google.script.run
+      .withSuccessHandler(function() {
+        localStorage.removeItem('radix_token_sesion');
+        localStorage.removeItem('radix_perfil');
+        localStorage.removeItem('radix_cliente_id');
+        localStorage.removeItem('radix_empresa');
+        window.top.location.href = APP_URL + '?page=login';
+      })
+      .withFailureHandler(function() {
+        localStorage.removeItem('radix_token_sesion');
+        localStorage.removeItem('radix_perfil');
+        window.top.location.href = APP_URL + '?page=login';
+      })
+      .cerrarSesion(token);
+  }
+</script>
+</body>
+</html>
