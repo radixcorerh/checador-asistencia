@@ -2,1670 +2,683 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Radix Asistencia · Kiosco Checador</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radix Asistencia · Administración de Dispositivos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      background: #ecf2ee;
+      background: #f2f6f3;
       font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-      color: #16241e;
-      display: flex;
-      flex-direction: column;
+      color: #1b2b24;
     }
     header {
       background: #163d32;
       color: #ffffff;
-      padding: 14px 24px;
+      padding: 16px 24px;
       display: flex;
-      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
     }
-    .brand b { font-size: 18px; letter-spacing: -0.3px; }
-    .brand small { color: #b8cdc1; font-size: 12px; display: block; }
-    .header-status { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .pill {
-      background: rgba(255, 255, 255, 0.14);
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-    }
-    .reloj-header { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    header b { font-size: 17px; font-weight: 800; }
+    header small { color: #b9d1c4; font-size: 12px; display: block; margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
 
-    .gate-wrap {
-      width: min(100% - 32px, 460px);
-      margin: 48px auto;
-    }
-    main {
-      flex: 1;
-      width: min(100% - 32px, 1180px);
-      margin: 22px auto;
-      display: none;
-      grid-template-columns: 420px 1fr;
-      gap: 22px;
-      align-items: stretch;
-    }
-    @media (max-width: 900px) {
-      main { grid-template-columns: 1fr; }
-    }
-
-    .card {
-      background: #ffffff;
-      border: 1px solid #d9e3dd;
-      border-radius: 22px;
-      padding: 22px;
-      box-shadow: 0 8px 28px rgba(22, 61, 50, 0.05);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .estado-box {
-      background: #e8f2ec;
-      padding: 10px 14px;
-      border-radius: 12px;
-      color: #20523b;
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .estado-box.error { background: #fdecec; color: #a82c2c; }
-
-    .cam-frame {
-      position: relative;
-      border: 2px solid #c9d8cf;
-      border-radius: 16px;
-      background: #0d1d18;
-      overflow: hidden;
-      min-height: 260px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 12px;
-    }
-    #reader { width: 100%; }
-    #facialVideo {
-      width: 100%;
-      height: 260px;
-      object-fit: cover;
-      display: none;
-    }
-    .cam-overlay-msg {
-      color: #d2e2d9;
-      font-size: 12px;
-      padding: 14px;
-      text-align: center;
-      position: relative;
-      z-index: 2;
-    }
-
-    /* Cuadrícula guía de encuadre sobre cámara */
-    .cam-grid-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      z-index: 3;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .cam-grid-lines {
-      position: absolute;
-      inset: 0;
-      background-image:
-        linear-gradient(to right, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(255, 255, 255, 0.09) 1px, transparent 1px);
-      background-size: 33.33% 33.33%;
-    }
-    .cam-reticle {
-      width: 175px;
-      height: 175px;
-      position: relative;
-      border: 1px dashed rgba(110, 231, 183, 0.45);
-      border-radius: 14px;
-    }
-    .cam-reticle.facial-oval {
-      width: 150px;
-      height: 185px;
-      border-radius: 999px;
-      border: 2px dashed rgba(110, 231, 183, 0.7);
-    }
-    .cam-reticle::before, .cam-reticle::after {
-      content: '';
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      border-color: #34d399;
-      border-style: solid;
-    }
-    .cam-reticle::before {
-      top: -2px;
-      left: -2px;
-      border-width: 3px 0 0 3px;
-      border-top-left-radius: 8px;
-    }
-    .cam-reticle::after {
-      bottom: -2px;
-      right: -2px;
-      border-width: 0 3px 3px 0;
-      border-bottom-right-radius: 8px;
-    }
-    .cam-mode-chip {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      background: rgba(13, 29, 24, 0.78);
-      color: #a7f3d0;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      border: 1px solid rgba(52, 211, 153, 0.35);
-      z-index: 4;
-    }
-
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .btn-principal {
-      width: 100%;
-      height: 44px;
+    button {
       border: 0;
-      border-radius: 12px;
+      border-radius: 10px;
+      padding: 10px 16px;
       background: #163d32;
       color: #ffffff;
       font: 700 13px 'DM Sans', sans-serif;
       cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
     }
-    .btn-principal:hover { background: #1e5243; }
-    .btn-secundario {
-      width: 100%;
-      height: 42px;
+    button:hover { background: #1d5142; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+    .btn-sec {
+      background: #eef3ef;
+      color: #163d32;
       border: 1px solid #d5e0d9;
-      border-radius: 11px;
-      background: #f4f7f5;
-      color: #243c32;
-      font: 600 12px 'DM Sans', sans-serif;
-      cursor: pointer;
     }
-    .btn-secundario:hover { background: #e8efe9; }
+    .btn-sec:hover { background: #e2ebe5; }
+    .btn-danger {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+    .btn-danger:hover { background: #fee2e2; }
 
-    /* Bloque manual protegido por tabla usuario */
-    .manual-section {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px dashed #dce5df;
+    main {
+      width: min(100% - 32px, 1080px);
+      margin: 28px auto 48px;
+      display: grid;
+      gap: 20px;
     }
-    .manual-header {
+    .top-bar {
       display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+    }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; color: #10261f; }
+    .subtitulo { margin: 4px 0 0; color: #5d6f67; font-size: 13px; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #dde6e0;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 4px 16px rgba(22, 61, 50, 0.04);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
-      font-size: 12px;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .card-head h3 { margin: 0; font-size: 16px; color: #133128; }
+
+    .tabla { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
+    th, td { padding: 12px 10px; text-align: left; border-bottom: 1px solid #edf2ee; }
+    th { color: #677970; font-weight: 700; font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; }
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 11px;
       font-weight: 700;
-      color: #264035;
+      background: #e6f2eb;
+      color: #1d5d3f;
     }
-    .manual-box {
+    .grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr auto;
-      gap: 6px;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
     }
-    .manual-box input, .manual-form input, .manual-form select {
-      height: 38px;
+    label { display: block; font-size: 12px; font-weight: 700; color: #31473e; margin-bottom: 6px; }
+    select, input[type="text"] {
+      width: 100%;
+      height: 44px;
       border: 1.5px solid #d5e0d9;
       border-radius: 10px;
-      padding: 0 10px;
-      font: 500 12px 'DM Sans', sans-serif;
-      width: 100%;
-      background: #ffffff;
-    }
-    .manual-box button {
-      height: 38px;
       padding: 0 12px;
-      border: 0;
-      border-radius: 10px;
-      background: #163d32;
-      color: #ffffff;
-      font: 700 12px 'DM Sans', sans-serif;
-      cursor: pointer;
+      font: 500 13px 'DM Sans', sans-serif;
+      background: #ffffff;
+      color: #16241e;
     }
-    .manual-tabs {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .manual-tab-btn {
-      height: 38px;
-      border: 1.5px solid #c9d8cf;
-      border-radius: 10px;
-      background: #f4f8f5;
-      color: #163d32;
-      font: 700 12px 'DM Sans', sans-serif;
-      cursor: pointer;
-    }
-    .manual-tab-btn.active {
-      background: #163d32;
-      color: #ffffff;
-      border-color: #163d32;
-    }
-    .manual-form {
-      display: grid;
-      gap: 8px;
-      background: #f7faf8;
-      border: 1px solid #e1ebe4;
-      padding: 10px;
-      border-radius: 12px;
-    }
-    .manual-auth-note {
-      font-size: 11px;
-      color: #5c7067;
-      margin-top: 6px;
-    }
-
-    .panel-bienvenida {
-      flex: 1;
-      min-height: 410px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      border-radius: 18px;
-      transition: all 0.25s ease;
-      padding: 28px;
-      background: #fafcfb;
-      border: 1.5px solid #e8efea;
-    }
-    .panel-bienvenida.exito {
-      background: #ebf7ef;
-      border: 2.5px solid #2e7d32;
-    }
-    .panel-bienvenida.rechazo {
-      background: #fdf0f0;
-      border: 2.5px solid #c62828;
-    }
-
-    .avatar-wrapper {
-      width: 144px;
-      height: 144px;
-      border-radius: 50%;
-      background: #dce6e0;
-      border: 4px solid #ffffff;
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.1);
+    .check-row {
       display: flex;
       align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      margin-bottom: 18px;
-    }
-    .avatar-wrapper img { width: 100%; height: 100%; object-fit: cover; display: none; }
-    .avatar-iniciales { font-size: 42px; font-weight: 800; color: #163d32; letter-spacing: 1px; }
-
-    .badge-evento {
-      display: inline-block;
-      padding: 6px 16px;
-      border-radius: 20px;
-      font-size: 12px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-      margin-bottom: 12px;
-      background: #e2ebe5;
-      color: #163d32;
-    }
-    .exito .badge-evento { background: #2e7d32; color: #ffffff; }
-    .rechazo .badge-evento { background: #c62828; color: #ffffff; }
-
-    .colab-nombre { font-size: 28px; font-weight: 800; margin: 0 0 6px; color: #13211b; }
-    .colab-puesto { font-size: 15px; color: #54665e; margin: 0 0 18px; }
-    .colab-hora {
-      font-size: 34px;
-      font-weight: 800;
-      color: #163d32;
-      font-variant-numeric: tabular-nums;
-    }
-    .rechazo .colab-hora { color: #b71c1c; font-size: 20px; }
-
-    .meta-dispositivo {
-      margin-top: auto;
-      padding-top: 14px;
-      border-top: 1px solid #edf1ee;
-      font-size: 12px;
-      color: #6b7c74;
-      display: flex;
-      justify-content: space-between;
       gap: 8px;
+      padding: 10px 12px;
+      border: 1.5px solid #d5e0d9;
+      border-radius: 10px;
+      background: #f8fbf9;
+      font-size: 12px;
+      font-weight: 600;
+      color: #264035;
+      cursor: pointer;
     }
-
-    .pin-input {
-      width: 100%;
-      height: 54px;
-      text-align: center;
-      font-size: 26px;
+    .check-row input { width: 16px; height: 16px; margin: 0; accent-color: #163d32; }
+    .pin-panel {
+      display: none;
+      margin-top: 18px;
+      padding: 20px;
+      border-radius: 16px;
+      background: #f0f7f3;
+      border: 2px solid #2e7d57;
+    }
+    .pin-panel.visible { display: block; }
+    .pin-digits {
+      font-size: 38px;
       font-weight: 800;
       letter-spacing: 8px;
-      border: 2px solid #c7d6cd;
+      color: #163d32;
+      background: #ffffff;
+      display: inline-block;
+      padding: 10px 22px;
       border-radius: 14px;
-      margin: 12px 0;
+      border: 1px solid #c7ddd0;
+      margin: 10px 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .url-box {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .url-box input { flex: 1; min-width: 240px; font-family: monospace; font-size: 12px; background: #ffffff; }
+    .mensaje { margin-top: 12px; font-size: 13px; color: #475d53; font-weight: 500; }
+    .mensaje.error { color: #b91c1c; }
+
+    .modal-bg {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 21, 17, 0.55);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-bg.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
     }
   </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <b>Radix Asistencia · Kiosco</b>
-    <small id="subtituloHeader">Terminal de Control y Acceso</small>
+  <div>
+    <b>Radix Asistencia · Administración</b>
+    <small id="lblEmpresaHeader">Cargando empresa...</small>
   </div>
-  <div class="header-status">
-    <div class="pill" id="indicadorCola">Cola: 0 pendientes</div>
-    <div class="reloj-header" id="relojVivo">00:00:00</div>
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="cargarDispositivos()">Actualizar</button>
+    <button class="btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button>
   </div>
 </header>
 
-<!-- PANEL 1: VALIDACIÓN / ACTIVACIÓN CON PIN ÚNICO -->
-<div class="gate-wrap" id="panelValidacion">
-  <section class="card">
-    <h2 style="margin:0 0 10px; font-size:19px;" id="tituloGate">Verificando terminal</h2>
-    <div class="estado-box" id="estadoValidacion">Validando credenciales locales del dispositivo...</div>
-
-    <div id="bloquePinActivacion" style="display:none;">
-      <p style="font-size:13px; color:#4f6159; margin:0 0 8px;">
-        Ingresa el PIN de 6 dígitos generado en Administración para vincular permanentemente esta tablet.
+<main>
+  <div class="top-bar">
+    <div>
+      <h1>Terminales y Checadores</h1>
+      <p class="subtitulo">
+        Genera un enlace de activación y PIN temporal de 5 minutos (un solo uso) para vincular cada tablet sin permitir copias de URL.
       </p>
-      <input
-        type="tel"
-        inputmode="numeric"
-        maxlength="6"
-        id="inpPinActivacion"
-        class="pin-input"
-        placeholder="000000"
-      >
-      <button type="button" id="btnActivarPin" class="btn-principal" onclick="confirmarActivacionPin()">
-        Autorizar esta Terminal
-      </button>
     </div>
+    <button onclick="abrirModalNuevo()">+ Nuevo dispositivo</button>
+  </div>
 
-    <div id="bloqueApiKiosco" style="display:none; margin-top:12px;">
-      <label for="inpApiKiosco" style="display:block; font-size:12px; font-weight:700; color:#294037; margin-bottom:6px;">
-        URL Web App Checador (Google Apps Script /exec)
-      </label>
-      <input
-        type="url"
-        id="inpApiKiosco"
-        placeholder="https://script.google.com/macros/s/.../exec"
-        style="width:100%; height:44px; border:1.5px solid #cfdcd4; border-radius:10px; padding:0 12px; font:500 12px monospace;"
-      >
-      <button type="button" class="btn-principal" style="margin-top:8px;" onclick="guardarApiYReintentar()">
-        Guardar URL y Conectar
-      </button>
-    </div>
-
-    <button type="button" id="btnIrLogin" class="btn-secundario" style="display:none; margin-top:12px;" onclick="irALogin()">
-      Ir a Configuración (Admin)
-    </button>
-  </section>
-</div>
-
-<!-- PANEL 2: OPERACIÓN EN VIVO SPLIT-SCREEN PARA TABLET -->
-<main id="panelOperativo">
-
-  <!-- COLUMNA IZQUIERDA: CÁMARA QR / FACIAL CON CUADRÍCULA + CAPTURA MANUAL -->
+  <!-- CONFIGURACIÓN Y PIN DE VINCULACIÓN -->
   <section class="card">
-    <div class="estado-box" id="estadoDispositivo">
-      <span>Sincronizando padrón...</span>
+    <div class="card-head">
+      <h3>Vincular dispositivo pendiente</h3>
     </div>
 
-    <div class="cam-frame">
-      <div class="cam-mode-chip" id="lblCamModoChip">QR · Lente Trasera</div>
-      <div class="cam-grid-overlay">
-        <div class="cam-grid-lines"></div>
-        <div class="cam-reticle" id="camReticle"></div>
+    <div class="grid-2" style="align-items:end;">
+      <div>
+        <label for="selectorDispositivo">Selecciona el dispositivo</label>
+        <select id="selectorDispositivo">
+          <option value="">Consultando dispositivos...</option>
+        </select>
       </div>
-      <div id="reader"></div>
-      <video id="facialVideo" autoplay muted playsinline></video>
-      <div id="camStatusText" class="cam-overlay-msg">
-        Presiona "Iniciar Cámara" para comenzar la lectura automática.
+      <div>
+        <button id="btnGenerar" style="width:100%; height:44px;" onclick="generarPin()">
+          Generar Enlace + PIN de Activación
+        </button>
       </div>
     </div>
 
-    <div class="btn-row">
-      <button class="btn-principal" id="btnToggleCamara" onclick="alternarCamara()">
-        Iniciar Cámara
-      </button>
-      <button class="btn-secundario" id="btnCambiarLente" style="height:44px;" onclick="cambiarLenteCamara()">
-        Lente: Trasera
-      </button>
-    </div>
+    <div id="mensaje" class="mensaje"></div>
 
-    <div class="btn-row" style="margin-top:8px;">
-      <button class="btn-secundario" onclick="sincronizarPadronLocal()">
-        Actualizar padrón
-      </button>
-      <button class="btn-secundario" id="btnModoFacial" style="display:none;" onclick="alternarModoEscaneo()">
-        Modo: QR / Facial
-      </button>
-    </div>
-
-    <!-- Respaldo manual protegido con tabla usuario + botones Colaborador y Visitante -->
-    <div class="manual-section" id="bloqueManualKiosco">
-      <div class="manual-header">
-        <span>Captura Manual (Operador)</span>
-        <span id="lblManualAutorizado" style="color:#163d32; display:none;"></span>
+    <div id="panelPinResultado" class="pin-panel">
+      <div style="font-size:12px; font-weight:700; color:#1f5e41; text-transform:uppercase;">
+        PIN temporal de un solo uso (vigencia <span id="lblVigenciaMin">5</span> min)
       </div>
-
-      <div id="manualDisabledNote" style="display:none; font-size:12px; color:#7c8d85;">
-        La captura manual está deshabilitada para esta terminal.
+      <div class="pin-digits" id="lblPinGenerado">------</div>
+      <p style="margin:4px 0 10px; font-size:12px; color:#385447;">
+        Abre este enlace en la tablet que funcionará como checador e ingresa el PIN de arriba. Al activarse, el enlace queda quemado para evitar copias.
+      </p>
+      <div class="url-box">
+        <input type="text" id="inpUrlActivacion" readonly>
+        <button type="button" class="btn-sec" onclick="copiarUrlActivacion()">Copiar enlace</button>
+        <a id="lnkAbrirActivacion" href="#" target="_blank" rel="noopener noreferrer" class="btn-sec" style="display:inline-flex; align-items:center; text-decoration:none; font-weight:700; padding:0 16px;">Abrir aquí</a>
       </div>
-
-      <form id="manualAuthGate" class="manual-box" onsubmit="event.preventDefault(); desbloquearModoManual();">
-        <input type="text" id="inpAuthUsuario" placeholder="Usuario autorizador" autocomplete="off">
-        <input type="password" id="inpAuthPassword" placeholder="Contraseña" autocomplete="off">
-        <button type="submit" id="btnDesbloquearManual">Acceder</button>
-      </form>
-
-      <div id="manualOperacionPanel" style="display:none;">
-        <div class="manual-tabs">
-          <button type="button" id="tabManualColab" class="manual-tab-btn active" onclick="cambiarTipoManual('colaborador')">
-            Colaborador
-          </button>
-          <button type="button" id="tabManualVisitante" class="manual-tab-btn" onclick="cambiarTipoManual('visitante')">
-            Visitante
-          </button>
-        </div>
-
-        <form id="formManualColab" class="manual-form" onsubmit="event.preventDefault(); registrarMarcacionManualColaborador();">
-          <input type="text" id="inpManualId" placeholder="ID del colaborador (Ej. 1002)">
-          <select id="selManualEventoColab">
-            <option value="">Evento por defecto de terminal</option>
-            <option value="Entrada">Entrada</option>
-            <option value="Salida">Salida</option>
-            <option value="Comedor">Comedor</option>
-          </select>
-          <div class="btn-row">
-            <button type="submit" class="btn-principal" style="height:38px;">Registrar Pase</button>
-            <button type="button" class="btn-secundario" style="height:38px;" onclick="bloquearModoManual()">Cerrar Manual</button>
-          </div>
-        </form>
-
-        <form id="formManualVisitante" class="manual-form" style="display:none;" onsubmit="event.preventDefault(); registrarVisitaManual();">
-          <input type="text" id="inpVisNombre" placeholder="Nombre del visitante *">
-          <input type="text" id="inpVisEmpresa" placeholder="Empresa / Procedencia">
-          <input type="text" id="inpVisAnfitrion" placeholder="Colaborador anfitrión">
-          <div class="btn-row">
-            <select id="selVisTipo">
-              <option value="Visitante">Visitante</option>
-              <option value="Proveedor">Proveedor</option>
-              <option value="Contratista">Contratista</option>
-            </select>
-            <select id="selVisGafete">
-              <option value="">Sin gafete físico</option>
-            </select>
-          </div>
-          <div class="btn-row">
-            <button type="submit" class="btn-principal" style="height:38px;">Registrar Visita</button>
-            <button type="button" class="btn-secundario" style="height:38px;" onclick="bloquearModoManual()">Cerrar Manual</button>
-          </div>
-        </form>
-      </div>
-
-      <div id="msgManualError" class="manual-auth-note" style="color:#b91c1c; display:none;"></div>
-    </div>
-
-    <div class="meta-dispositivo">
-      <span id="infoEquipo">Terminal</span>
-      <span id="infoUbicacion">Ubicación</span>
     </div>
   </section>
 
-  <!-- COLUMNA DERECHA: VISOR DE IDENTIFICACIÓN CON FOTO -->
+  <!-- TABLA PENDIENTES -->
   <section class="card">
-    <div class="panel-bienvenida" id="tarjetaPase">
-      <div class="avatar-wrapper">
-        <img id="paseFoto" alt="Foto colaborador" onerror="this.style.display='none'; document.getElementById('paseIniciales').style.display='block';">
-        <span class="avatar-iniciales" id="paseIniciales">QR</span>
-      </div>
-
-      <span class="badge-evento" id="paseBadge">Esperando lectura</span>
-      <h1 class="colab-nombre" id="paseNombre">Acerca tu gafete o rostro al lector</h1>
-      <p class="colab-puesto" id="paseDetalle">Escaneo automático por cámara, biometría facial o lector USB</p>
-      <div class="colab-hora" id="paseHora">--:--:--</div>
+    <div class="card-head">
+      <h3>Dispositivos disponibles por vincular</h3>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Equipo</th>
+            <th>Ubicación</th>
+            <th>Registro</th>
+            <th>Evento</th>
+            <th>Manual</th>
+          </tr>
+        </thead>
+        <tbody id="tablaDispositivos">
+          <tr><td colspan="7">Consultando dispositivos...</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
+  <!-- TABLA VINCULADOS -->
+  <section class="card">
+    <div class="card-head">
+      <h3>Terminales activas (vinculadas)</h3>
+    </div>
+    <div class="tabla">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nombre</th>
+            <th>Ubicación</th>
+            <th>Modo / Evento</th>
+            <th>Manual</th>
+            <th>Última validación</th>
+            <th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="tablaVinculados">
+          <tr><td colspan="7">Consultando terminales activas...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
+<!-- MODAL ALTA RÁPIDA DE DISPOSITIVO -->
+<div id="modalNuevoDisp" class="modal-bg">
+  <div class="modal-box">
+    <h3 style="margin:0 0 14px;">Registrar nuevo dispositivo</h3>
+    <div class="grid-2">
+      <div style="grid-column: 1 / -1;">
+        <label>Nombre de la terminal *</label>
+        <input type="text" id="inpDispNombre" placeholder="Ej. Tablet Recepción Norte">
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>Ubicación *</label>
+        <input type="text" id="inpDispUbicacion" placeholder="Ej. Acceso Principal Planta">
+      </div>
+      <div>
+        <label>Tipo de equipo</label>
+        <select id="inpDispEquipo">
+          <option value="Tablet">Tablet</option>
+          <option value="Kiosco">Kiosco</option>
+          <option value="Celular">Celular</option>
+          <option value="PC / Lector USB">PC / Lector USB</option>
+        </select>
+      </div>
+      <div>
+        <label>Tipo de registro</label>
+        <select id="inpDispTipoReg">
+          <option value="QR">QR</option>
+          <option value="Facial">Facial</option>
+          <option value="QR + Facial">QR + Facial</option>
+          <option value="Acceso">Acceso</option>
+          <option value="Geolocalización">Geolocalización</option>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label>Evento asignado</label>
+        <select id="inpDispEvento">
+          <option value="Ambos">Ambos (Entrada / Salida)</option>
+          <option value="Entrada">Solo Entrada</option>
+          <option value="Salida">Solo Salida</option>
+          <option value="Comedor">Comedor</option>
+          <option value="Acceso">Acceso</option>
+        </select>
+      </div>
+      <div style="grid-column: 1 / -1;">
+        <label class="check-row">
+          <input type="checkbox" id="inpDispPermiteManual" checked>
+          <span>Permitir checada manual (protegida con usuario/contraseña de BD)</span>
+        </label>
+      </div>
+    </div>
+    <div id="msgModalDisp" class="mensaje error"></div>
+    <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:18px;">
+      <button type="button" class="btn-sec" onclick="cerrarModalNuevo()">Cancelar</button>
+      <button type="button" id="btnGuardarDisp" onclick="guardarNuevoDispositivo()">Guardar dispositivo</button>
+    </div>
+  </div>
+</div>
+
 <script>
-const RAW_APP_URL = "<?= obtenerUrlAplicacion() ?>";
-const ES_GAS = !RAW_APP_URL.includes("<?=") && typeof google !== 'undefined' && Boolean(google.script && google.script.run);
-const API_STORAGE_KEY = 'radix_checador_api_url';
+  const RAW_APP_URL = "<?= obtenerUrlAplicacion() ?>";
+  const ES_GAS = !RAW_APP_URL.includes("<?=") && typeof google !== 'undefined' && Boolean(google.script && google.script.run);
+  const API_STORAGE_KEY = 'radix_checador_api_url';
 
-const KEYS = {
-  TOKEN_SISTEMA: 'radix_token_sistema',
-  TOKEN_DISPOSITIVO: 'radix_token_dispositivo',
-  ID_DISPOSITIVO: 'radix_id_dispositivo',
-  ID_BD: 'radix_id_bd_asistencia',
-  ID_CARPETA_JSON: 'radix_id_carpeta_json',
-  ID_CLIENTE: 'radix_id_cliente',
-  EMPRESA: 'radix_empresa',
-  ECOSISTEMA: 'radix_ecosistema',
-  FACING_MODE: 'radix_camara_facing_mode',
-  PADRON: 'radix_padron_activos',
-  PADRON_VISITANTES: 'radix_padron_visitantes',
-  COLA: 'radix_cola_marcaciones',
-  ULTIMOS_PASES: 'radix_antipassback'
-};
-
-const MINUTOS_ANTIPASSBACK = 3;
-const INTERVALO_ENVIO_MS = 15000;
-const INTERVALO_PADRON_MS = 900000;
-const TIEMPO_REPOSO_CAMARA_MS = 180000;
-const UMBRAL_DISTANCIA_FACIAL = 0.56;
-
-let infoDispositivoActual = null;
-let enviandoPaquete = false;
-let timerResetTarjeta = null;
-let html5QrCode = null;
-let facialStream = null;
-let facialScanTimer = null;
-let faceApiCargado = false;
-let faceApiModelosListos = false;
-let promesaMotorFacial = null;
-let camaraActiva = false;
-let camaraPausada = false;
-let modoEscaneoActual = 'QR';
-let facingModeActual = localStorage.getItem(KEYS.FACING_MODE) || 'environment';
-let timerReposoCamara = null;
-let pairTokenPendiente = '';
-let bufferLectorUSB = '';
-let ultimoKeyTimestamp = 0;
-let operadorManualActual = null;
-let ultimaGeo = null;
-
-function obtenerApiUrl() {
-  const inp = document.getElementById('inpApiKiosco');
-  const valInp = inp ? inp.value.trim() : '';
-  if (valInp && /^https?:\/\//i.test(valInp)) {
-    localStorage.setItem(API_STORAGE_KEY, valInp);
-    return valInp;
-  }
-  return (localStorage.getItem(API_STORAGE_KEY) || '').trim();
-}
-
-function guardarApiYReintentar() {
-  const inp = document.getElementById('inpApiKiosco');
-  const val = inp ? inp.value.trim() : '';
-  const box = document.getElementById('estadoValidacion');
-  if (!val || !/^https?:\/\//i.test(val)) {
-    box.className = 'estado-box error';
-    box.textContent = 'Ingresa una URL Web App (/exec) válida de Google Apps Script.';
-    return;
-  }
-  localStorage.setItem(API_STORAGE_KEY, val);
-  document.getElementById('bloqueApiKiosco').style.display = 'none';
-  arrancarTerminal();
-}
-
-function invocarChecador(accion, fnGas, gasArgs, postPayload) {
-  if (ES_GAS) {
-    return new Promise(function(resolve, reject) {
-      const runner = google.script.run
-        .withSuccessHandler(resolve)
-        .withFailureHandler(function(err) {
-          reject(new Error((err && err.message) ? err.message : String(err || 'Error GAS')));
-        });
-      runner[fnGas].apply(runner, gasArgs || []);
-    });
-  }
-
-  const apiUrl = obtenerApiUrl();
-  if (!apiUrl || !/^https?:\/\//i.test(apiUrl)) {
-    return Promise.reject(new Error('Falta configurar la URL Web App (/exec) del Checador en Google Apps Script.'));
-  }
-
-  return fetch(apiUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(Object.assign({ accion: accion }, postPayload || {}))
-  }).then(function(r) {
-    return r.text().then(function(txt) {
-      try {
-        return JSON.parse(txt);
-      } catch (e) {
-        throw new Error('Respuesta no JSON del servidor GAS. Verifica permisos "Cualquier persona".');
-      }
-    });
-  }).then(function(res) {
-    if (res && res.correcto === false) {
-      throw new Error(res.error || 'Error en servidor del Checador.');
-    }
-    return res;
-  });
-}
-
-// Reloj en vivo
-setInterval(() => {
-  const ahora = new Date();
-  const fechaTexto = ahora.toLocaleDateString('es-MX', {
-    weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
-  });
-  document.getElementById('relojVivo').textContent =
-    fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1) + ' · ' + formatearHora(ahora);
-}, 1000);
-
-document.addEventListener('DOMContentLoaded', function() {
-  actualizarTextoLente();
-  actualizarContadorCola();
-  iniciarEscuchaLectorUSB();
-  capturarGeoPasiva();
-  arrancarTerminal();
-});
-
-function capturarGeoPasiva() {
-  if (!navigator.geolocation) return;
-  try {
-    navigator.geolocation.getCurrentPosition(
-      function(pos) {
-        ultimaGeo = {
-          lat: Number(pos.coords.latitude.toFixed(6)),
-          lng: Number(pos.coords.longitude.toFixed(6)),
-          precision_m: Math.round(pos.coords.accuracy || 0)
-        };
-      },
-      function() {},
-      { enableHighAccuracy: false, timeout: 5000, maximumAge: 300000 }
-    );
-  } catch (e) {}
-}
-
-function obtenerParametrosUrlDual(callback) {
-  if (ES_GAS && typeof google !== 'undefined' && google.script && google.script.url) {
-    google.script.url.getLocation(function(location) {
-      callback((location && location.parameter) ? location.parameter : {});
-    });
-    return;
-  }
-  const params = {};
   try {
     const qs = new URLSearchParams(window.location.search);
-    qs.forEach(function(val, key) { params[key] = val; });
+    const apiParam = (qs.get('api') || '').trim();
+    if (apiParam && /^https?:\/\//i.test(apiParam)) {
+      localStorage.setItem(API_STORAGE_KEY, apiParam);
+    }
   } catch (e) {}
-  callback(params);
-}
 
-function arrancarTerminal() {
-  obtenerParametrosUrlDual(function(params) {
-    if (params.api && /^https?:\/\//i.test(String(params.api).trim())) {
-      localStorage.setItem(API_STORAGE_KEY, String(params.api).trim());
+  function irAPagina(pagina) {
+    if (ES_GAS) {
+      window.top.location.href = RAW_APP_URL + '?page=' + encodeURIComponent(pagina);
+    } else {
+      window.location.href = pagina + '.html';
+    }
+  }
+
+  function obtenerApiUrl() {
+    return (localStorage.getItem(API_STORAGE_KEY) || '').trim();
+  }
+
+  const token = localStorage.getItem('radix_token_sesion');
+  const perfil = localStorage.getItem('radix_perfil');
+
+  if (!token || perfil !== 'admin' || (!ES_GAS && !obtenerApiUrl())) {
+    irAPagina('login');
+  }
+
+  let confirmandoRevocarId = null;
+
+  function invocarChecador(accion, fnGas, gasArgs, postPayload) {
+    if (ES_GAS) {
+      return new Promise(function(resolve, reject) {
+        const runner = google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(function(err) {
+            reject(new Error((err && err.message) ? err.message : String(err || 'Error GAS')));
+          });
+        runner[fnGas].apply(runner, gasArgs || []);
+      });
     }
 
-    if (!ES_GAS && !obtenerApiUrl()) {
-      document.getElementById('bloqueApiKiosco').style.display = 'block';
-      bloquearAcceso('Pega la URL Web App (/exec) de Google Apps Script para conectar esta terminal.', true);
-      return;
+    const apiUrl = obtenerApiUrl();
+    if (!apiUrl || !/^https?:\/\//i.test(apiUrl)) {
+      return Promise.reject(new Error('Falta la URL Web App (/exec) de Checador. Inicia sesión nuevamente.'));
     }
 
-    // Caso 1: Llega enlace de activación (?pair=...) -> exige PIN de 1 solo uso
-    if (params.pair) {
-      pairTokenPendiente = String(params.pair).trim();
-      document.getElementById('tituloGate').textContent = 'Activar nueva terminal';
-      document.getElementById('estadoValidacion').className = 'estado-box';
-      document.getElementById('estadoValidacion').textContent =
-        'Enlace de vinculación detectado. Confirma con el PIN de 6 dígitos para autorizar este dispositivo.';
-      document.getElementById('bloquePinActivacion').style.display = 'block';
-      document.getElementById('inpPinActivacion').focus();
-      return;
-    }
-
-    // Caso 2: Arranque diario normal desde localStorage del equipo vinculado
-    const tokSis = localStorage.getItem(KEYS.TOKEN_SISTEMA);
-    const tokDisp = localStorage.getItem(KEYS.TOKEN_DISPOSITIVO);
-    const idBd = localStorage.getItem(KEYS.ID_BD);
-    const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
-
-    if (!tokSis || !tokDisp || !idBd) {
-      bloquearAcceso('Esta terminal no está vinculada. Solicita un enlace y PIN de activación al administrador.', true);
-      return;
-    }
-
-    invocarChecador(
-      'validar_terminal',
-      'validarTerminalActiva',
-      [tokSis, tokDisp, idBd, eco],
-      {
-        token_sistema: tokSis,
-        token_dispositivo: tokDisp,
-        id_bd_asistencia: idBd,
-        ecosistema: eco
-      }
-    )
-      .then(function(resp) {
-        if (!resp || resp.valido !== true || !resp.dispositivo) {
-          if (resp && /revocada|inactivo|no autorizado|no coincide/i.test(resp.mensaje || '')) {
-            limpiarCredencialesTerminal();
-          }
-          bloquearAcceso((resp && resp.mensaje) ? resp.mensaje : 'Terminal no autorizada.', true);
-          return;
+    return fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ accion: accion }, postPayload || {}))
+    }).then(function(r) {
+      return r.text().then(function(txt) {
+        try {
+          return JSON.parse(txt);
+        } catch (e) {
+          throw new Error('Respuesta no JSON del servidor GAS.');
         }
-        activarInterfazOperativa(resp.dispositivo);
+      });
+    }).then(function(res) {
+      if (res && res.correcto === false) {
+        throw new Error(res.error || 'Error en el servidor del Checador.');
+      }
+      return res;
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const emp = localStorage.getItem('radix_empresa') || 'Cliente Radix';
+    const eco = localStorage.getItem('radix_ecosistema') || 'GOOGLE';
+    document.getElementById('lblEmpresaHeader').textContent = emp + ' · ' + eco;
+    cargarDispositivos();
+  });
+
+  function cargarDispositivos() {
+    const tabla = document.getElementById('tablaDispositivos');
+    const tablaVinc = document.getElementById('tablaVinculados');
+    const selector = document.getElementById('selectorDispositivo');
+
+    tabla.innerHTML = '<tr><td colspan="7">Consultando...</td></tr>';
+    tablaVinc.innerHTML = '<tr><td colspan="7">Consultando...</td></tr>';
+
+    invocarChecador('panel_dispositivos', 'obtenerPanelDispositivos', [token], { token_sesion: token })
+      .then(function(res) {
+        const pendientes = (res && res.pendientes) ? res.pendientes : [];
+        const vinculados = (res && res.vinculados) ? res.vinculados : [];
+        if (res && res.empresa) {
+          document.getElementById('lblEmpresaHeader').textContent = res.empresa + ' · ' + (res.ecosistema || 'GOOGLE');
+        }
+
+        // Pendientes
+        tabla.innerHTML = '';
+        selector.innerHTML = '<option value="">Selecciona un dispositivo</option>';
+
+        if (!pendientes.length) {
+          tabla.innerHTML = '<tr><td colspan="7">No hay dispositivos pendientes de vinculación.</td></tr>';
+          selector.innerHTML = '<option value="">No hay dispositivos pendientes</option>';
+        } else {
+          pendientes.forEach(function(d) {
+            const tr = document.createElement('tr');
+            [
+              d.id_dispositivo,
+              d.nombre,
+              d.tipo_equipo,
+              d.ubicacion,
+              d.tipo_registro,
+              d.evento,
+              d.permite_manual ? 'Permitido' : 'No'
+            ].forEach(val => {
+              const td = document.createElement('td');
+              td.textContent = val || '';
+              tr.appendChild(td);
+            });
+            tabla.appendChild(tr);
+
+            const opt = document.createElement('option');
+            opt.value = d.id_dispositivo;
+            opt.textContent = d.nombre + ' · ' + d.ubicacion + ' (' + (d.tipo_registro || 'QR') + ')';
+            selector.appendChild(opt);
+          });
+        }
+
+        // Vinculados
+        tablaVinc.innerHTML = '';
+        if (!vinculados.length) {
+          tablaVinc.innerHTML = '<tr><td colspan="7">Ninguna terminal vinculada actualmente.</td></tr>';
+        } else {
+          vinculados.forEach(function(d) {
+            const tr = document.createElement('tr');
+            [
+              d.id_dispositivo,
+              d.nombre,
+              d.ubicacion,
+              (d.tipo_registro || 'QR') + ' · ' + (d.evento || 'Ambos'),
+              d.permite_manual ? 'Permitido' : 'No',
+              d.ultima_validacion || d.fecha_vinculacion || 'Activa'
+            ].forEach(val => {
+              const td = document.createElement('td');
+              td.textContent = val || '';
+              tr.appendChild(td);
+            });
+            const tdAcc = document.createElement('td');
+            const btn = document.createElement('button');
+            btn.className = 'btn-danger';
+            btn.textContent = (confirmandoRevocarId === d.id_dispositivo) ? 'Confirmar desvinculación' : 'Desvincular';
+            btn.onclick = function() { manejarRevocacion(d.id_dispositivo, btn); };
+            tdAcc.appendChild(btn);
+            tr.appendChild(tdAcc);
+            tablaVinc.appendChild(tr);
+          });
+        }
+      })
+      .catch(mostrarError);
+  }
+
+  function manejarRevocacion(idDisp, btn) {
+    if (confirmandoRevocarId !== idDisp) {
+      confirmandoRevocarId = idDisp;
+      btn.textContent = 'Confirmar desvinculación';
+      setTimeout(() => {
+        if (confirmandoRevocarId === idDisp) {
+          confirmandoRevocarId = null;
+          btn.textContent = 'Desvincular';
+        }
+      }, 4000);
+      return;
+    }
+
+    confirmandoRevocarId = null;
+    btn.disabled = true;
+    btn.textContent = 'Revocando...';
+
+    invocarChecador('revocar_vinculacion', 'revocarVinculacionServidor', [token, idDisp], {
+      token_sesion: token,
+      id_dispositivo: idDisp
+    })
+      .then(function() {
+        mostrarMensaje('Terminal ' + idDisp + ' desvinculada. Ya puedes volver a asignarla.', false);
+        cargarDispositivos();
       })
       .catch(function(err) {
-        bloquearAcceso((err && err.message) ? err.message : 'Error validando terminal.', true);
-      });
-  });
-}
-
-function confirmarActivacionPin() {
-  const pin = document.getElementById('inpPinActivacion').value.trim();
-  const btn = document.getElementById('btnActivarPin');
-  const box = document.getElementById('estadoValidacion');
-
-  if (!/^\d{6}$/.test(pin)) {
-    box.className = 'estado-box error';
-    box.textContent = 'Ingresa los 6 dígitos numéricos del PIN.';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = 'Validando y vinculando...';
-  box.className = 'estado-box';
-  box.textContent = 'Verificando PIN en servidor y consumiendo enlace único...';
-
-  invocarChecador(
-    'activar_terminal',
-    'activarTerminalConPin',
-    [pairTokenPendiente, pin],
-    { pair_token: pairTokenPendiente, pin: pin }
-  )
-    .then(function(resp) {
-      if (!resp || !resp.autorizado) {
         btn.disabled = false;
-        btn.textContent = 'Autorizar esta Terminal';
-        box.className = 'estado-box error';
-        box.textContent = 'No fue posible autorizar la terminal.';
-        return;
-      }
-
-      localStorage.setItem(KEYS.TOKEN_SISTEMA, resp.token_sistema || '');
-      localStorage.setItem(KEYS.TOKEN_DISPOSITIVO, resp.token_dispositivo || '');
-      localStorage.setItem(KEYS.ID_DISPOSITIVO, resp.id_dispositivo || '');
-      localStorage.setItem(KEYS.ID_BD, resp.id_bd_asistencia || '');
-      localStorage.setItem(KEYS.ID_CARPETA_JSON, resp.id_carpeta_json || '');
-      localStorage.setItem(KEYS.ID_CLIENTE, resp.id_cliente || '');
-      localStorage.setItem(KEYS.EMPRESA, resp.empresa || '');
-      localStorage.setItem(KEYS.ECOSISTEMA, resp.ecosistema || 'GOOGLE');
-
-      try {
-        window.history.replaceState({}, '', ES_GAS ? '?page=asistencia' : 'asistencia.html');
-      } catch (e) {}
-
-      activarInterfazOperativa(resp.dispositivo);
-    })
-    .catch(function(err) {
-      btn.disabled = false;
-      btn.textContent = 'Autorizar esta Terminal';
-      box.className = 'estado-box error';
-      box.textContent = (err && err.message) ? err.message : 'Error al validar el PIN.';
-      document.getElementById('btnIrLogin').style.display = 'block';
-    });
-}
-
-function activarInterfazOperativa(dispositivo) {
-  infoDispositivoActual = dispositivo;
-  document.getElementById('panelValidacion').style.display = 'none';
-  document.getElementById('panelOperativo').style.display = 'grid';
-
-  const emp = localStorage.getItem(KEYS.EMPRESA);
-  if (emp) {
-    document.getElementById('subtituloHeader').textContent = emp + ' · ' + (dispositivo.nombre || 'Terminal');
-  }
-  document.getElementById('infoEquipo').textContent = (dispositivo.nombre || 'Terminal') + ' (' + (dispositivo.tipo_registro || 'QR') + ')';
-  document.getElementById('infoUbicacion').textContent =
-    [dispositivo.evento, dispositivo.ubicacion].filter(Boolean).join(' · ');
-
-  // Configurar modo de lectura (QR, Facial, QR + Facial)
-  const tipoReg = String(dispositivo.tipo_registro || 'QR').toUpperCase();
-  if (tipoReg === 'FACIAL') {
-    modoEscaneoActual = 'FACIAL';
-    document.getElementById('camReticle').className = 'cam-reticle facial-oval';
-    cargarMotorFacialOpcional();
-  } else if (tipoReg.includes('FACIAL')) {
-    modoEscaneoActual = 'QR';
-    document.getElementById('btnModoFacial').style.display = 'block';
-    document.getElementById('btnModoFacial').textContent = 'Cambiar a Facial';
-    cargarMotorFacialOpcional();
-  } else {
-    modoEscaneoActual = 'QR';
-  }
-  actualizarTextoLente();
-
-  // Configurar bloque manual protegido por tabla usuario
-  const authGate = document.getElementById('manualAuthGate');
-  const disabledNote = document.getElementById('manualDisabledNote');
-  if (dispositivo.permite_manual) {
-    authGate.style.display = 'grid';
-    disabledNote.style.display = 'none';
-  } else {
-    authGate.style.display = 'none';
-    disabledNote.style.display = 'block';
-  }
-
-  sincronizarPadronLocal();
-  iniciarMotorPaquetes();
-
-  // En host externo HTTPS (GitHub Pages), encender cámara automáticamente para operación inmediata
-  if (!ES_GAS) {
-    setTimeout(function() {
-      if (!camaraActiva) iniciarCamara();
-    }, 350);
-  }
-}
-
-function bloquearAcceso(mensaje, mostrarBtnLogin) {
-  const estado = document.getElementById('estadoValidacion');
-  estado.textContent = mensaje;
-  estado.className = 'estado-box error';
-  document.getElementById('panelValidacion').style.display = 'block';
-  document.getElementById('panelOperativo').style.display = 'none';
-  document.getElementById('btnIrLogin').style.display = mostrarBtnLogin ? 'block' : 'none';
-}
-
-function limpiarCredencialesTerminal() {
-  localStorage.removeItem(KEYS.TOKEN_DISPOSITIVO);
-  localStorage.removeItem(KEYS.TOKEN_SISTEMA);
-  localStorage.removeItem(KEYS.ID_DISPOSITIVO);
-}
-
-function irALogin() {
-  if (ES_GAS) {
-    window.top.location.href = RAW_APP_URL + '?page=login';
-  } else {
-    window.location.href = 'login.html';
-  }
-}
-
-// ====================================================
-// PADRÓN MULTI-TENANT (COLABORADORES + VISITANTES)
-// ====================================================
-function sincronizarPadronLocal() {
-  const tokDisp = localStorage.getItem(KEYS.TOKEN_DISPOSITIVO);
-  const idBd = localStorage.getItem(KEYS.ID_BD);
-  const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
-  const box = document.getElementById('estadoDispositivo');
-  if (!tokDisp || !idBd) return;
-
-  box.className = 'estado-box';
-  box.textContent = 'Actualizando padrón...';
-
-  invocarChecador(
-    'obtener_padron',
-    'obtenerPadronKiosco',
-    [tokDisp, idBd, eco],
-    { token_dispositivo: tokDisp, id_bd_asistencia: idBd, ecosistema: eco }
-  )
-    .then(function(resp) {
-      const lista = Array.isArray(resp) ? resp : (resp && Array.isArray(resp.colaboradores) ? resp.colaboradores : []);
-      const gafetesVis = (resp && Array.isArray(resp.visitantes_gafetes)) ? resp.visitantes_gafetes : [];
-
-      const mapa = {};
-      lista.forEach(p => { mapa[p.id_persona] = p; });
-      localStorage.setItem(KEYS.PADRON, JSON.stringify(mapa));
-      localStorage.setItem(KEYS.PADRON_VISITANTES, JSON.stringify(gafetesVis));
-
-      actualizarSelectorGafetesVisitantes(gafetesVis);
-
-      const conRostro = lista.filter(p => Array.isArray(p.descriptor_facial) && p.descriptor_facial.length > 0).length;
-      box.textContent = 'En línea · ' + lista.length + ' colaboradores (' + conRostro + ' biométricos) · ' + gafetesVis.length + ' gafetes vis.';
-    })
-    .catch(function(err) {
-      const cache = JSON.parse(localStorage.getItem(KEYS.PADRON) || '{}');
-      box.className = 'estado-box error';
-      box.textContent = 'Modo offline · ' + Object.keys(cache).length + ' activos (' + ((err && err.message) || 'sin red') + ')';
-    });
-}
-
-function actualizarSelectorGafetesVisitantes(gafetes) {
-  const sel = document.getElementById('selVisGafete');
-  if (!sel) return;
-  const valPrev = sel.value;
-  sel.innerHTML = '<option value="">Sin gafete físico</option>';
-  (gafetes || []).forEach(g => {
-    if (!g.visita_activa) {
-      const opt = document.createElement('option');
-      opt.value = g.id_gafete;
-      opt.textContent = g.etiqueta + ' (' + g.id_gafete + ')';
-      sel.appendChild(opt);
-    }
-  });
-  if (valPrev) sel.value = valPrev;
-}
-
-// ====================================================
-// CÁMARA CON CUADRÍCULA + LENTE PERSISTENTE + FACIAL
-// ====================================================
-function actualizarTextoLente() {
-  const etiquetaLente = facingModeActual === 'user' ? 'Frontal' : 'Trasera';
-  const btn = document.getElementById('btnCambiarLente');
-  const chip = document.getElementById('lblCamModoChip');
-  if (btn) btn.textContent = 'Lente: ' + etiquetaLente;
-  if (chip) chip.textContent = modoEscaneoActual + ' · Lente ' + etiquetaLente;
-}
-
-function alternarModoEscaneo() {
-  modoEscaneoActual = (modoEscaneoActual === 'QR') ? 'FACIAL' : 'QR';
-  document.getElementById('camReticle').className =
-    modoEscaneoActual === 'FACIAL' ? 'cam-reticle facial-oval' : 'cam-reticle';
-  document.getElementById('btnModoFacial').textContent =
-    modoEscaneoActual === 'FACIAL' ? 'Cambiar a QR' : 'Cambiar a Facial';
-  actualizarTextoLente();
-
-  if (camaraActiva) {
-    detenerCamara('Cambiando modo de lectura...').then(() => iniciarCamara());
-  }
-}
-
-function alternarCamara() {
-  if (camaraActiva) {
-    detenerCamara('Cámara en pausa.');
-  } else {
-    iniciarCamara();
-  }
-}
-
-function cambiarLenteCamara() {
-  facingModeActual = (facingModeActual === 'environment') ? 'user' : 'environment';
-  localStorage.setItem(KEYS.FACING_MODE, facingModeActual);
-  actualizarTextoLente();
-  if (camaraActiva) {
-    detenerCamara('Cambiando lente...').then(() => iniciarCamara());
-  }
-}
-
-function iniciarCamara() {
-  const msgEl = document.getElementById('camStatusText');
-  const btn = document.getElementById('btnToggleCamara');
-
-  if (modoEscaneoActual === 'FACIAL') {
-    iniciarCamaraFacial();
-    return;
-  }
-
-  document.getElementById('facialVideo').style.display = 'none';
-  document.getElementById('reader').style.display = 'block';
-
-  if (typeof Html5Qrcode === 'undefined') {
-    msgEl.style.display = 'block';
-    msgEl.textContent = 'No cargó el motor de cámara QR. Puedes usar lector USB o captura manual.';
-    return;
-  }
-
-  if (!html5QrCode) {
-    html5QrCode = new Html5Qrcode('reader');
-  }
-
-  msgEl.style.display = 'block';
-  msgEl.textContent = 'Solicitando permiso de cámara...';
-
-  html5QrCode.start(
-    { facingMode: facingModeActual },
-    { fps: 8, qrbox: { width: 200, height: 200 } },
-    function(decodedText) {
-      if (camaraPausada) return;
-      reiniciarTemporizadorReposo();
-      procesarLecturaQR(decodedText);
-
-      camaraPausada = true;
-      setTimeout(() => { camaraPausada = false; }, 2000);
-    },
-    function() {}
-  ).then(function() {
-    camaraActiva = true;
-    msgEl.style.display = 'none';
-    btn.textContent = 'Pausar Cámara';
-    reiniciarTemporizadorReposo();
-  }).catch(function(err) {
-    camaraActiva = false;
-    msgEl.style.display = 'block';
-    msgEl.textContent = 'No se pudo iniciar la cámara: ' + err;
-    btn.textContent = 'Reintentar Cámara';
-  });
-}
-
-function cargarMotorFacialOpcional() {
-  if (promesaMotorFacial) return promesaMotorFacial;
-  promesaMotorFacial = new Promise(function(resolve) {
-    const cargarModelos = async function() {
-      faceApiCargado = true;
-      if (faceApiModelosListos) {
-        resolve(true);
-        return;
-      }
-      try {
-        const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-        await window.faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-        await window.faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL);
-        await window.faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
-        faceApiModelosListos = true;
-        resolve(true);
-      } catch (e) {
-        resolve(false);
-      }
-    };
-
-    if (faceApiCargado || typeof window.faceapi !== 'undefined') {
-      cargarModelos();
-      return;
-    }
-
-    const sc = document.createElement('script');
-    sc.src = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js';
-    sc.async = true;
-    sc.onload = cargarModelos;
-    sc.onerror = function() { resolve(false); };
-    document.head.appendChild(sc);
-  });
-  return promesaMotorFacial;
-}
-
-function iniciarCamaraFacial() {
-  const video = document.getElementById('facialVideo');
-  const readerEl = document.getElementById('reader');
-  const msgEl = document.getElementById('camStatusText');
-  const btn = document.getElementById('btnToggleCamara');
-
-  readerEl.style.display = 'none';
-  video.style.display = 'block';
-  msgEl.style.display = 'block';
-  msgEl.textContent = faceApiModelosListos
-    ? 'Activando cámara biométrica...'
-    : 'Activando cámara y descargando modelos biométricos 128D...';
-
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    msgEl.textContent = 'Cámara no disponible en este navegador.';
-    return;
-  }
-
-  const promModelos = cargarMotorFacialOpcional();
-
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: facingModeActual } })
-    .then(function(stream) {
-      facialStream = stream;
-      video.srcObject = stream;
-      camaraActiva = true;
-      btn.textContent = 'Pausar Cámara';
-      reiniciarTemporizadorReposo();
-
-      promModelos.then(function(ok) {
-        if (!camaraActiva) return;
-        if (ok) {
-          msgEl.style.display = 'none';
-        } else {
-          msgEl.style.display = 'block';
-          msgEl.textContent = 'No se pudieron cargar los modelos faciales 128D. Verifica conexión a internet.';
-        }
+        btn.textContent = 'Desvincular';
+        mostrarError(err);
       });
-
-      clearInterval(facialScanTimer);
-      facialScanTimer = setInterval(intentarMatchFacialEnVivo, 1400);
-    })
-    .catch(function(err) {
-      camaraActiva = false;
-      btn.textContent = 'Reintentar Cámara';
-      msgEl.style.display = 'block';
-      msgEl.textContent = 'No se pudo iniciar cámara facial: ' + err;
-    });
-}
-
-async function intentarMatchFacialEnVivo() {
-  if (!camaraActiva || camaraPausada || !faceApiModelosListos || typeof window.faceapi === 'undefined') return;
-  const video = document.getElementById('facialVideo');
-  if (!video || video.readyState < 2) return;
-
-  try {
-    const det = await window.faceapi
-      .detectSingleFace(video, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.45 }))
-      .withFaceLandmarks(true)
-      .withFaceDescriptor();
-
-    if (det && det.descriptor) {
-      reiniciarTemporizadorReposo();
-      procesarDescriptorFacial(Array.from(det.descriptor));
-      camaraPausada = true;
-      setTimeout(() => { camaraPausada = false; }, 2500);
-    }
-  } catch (e) {}
-}
-
-function procesarDescriptorFacial(descriptorVector) {
-  if (!Array.isArray(descriptorVector) || descriptorVector.length === 0) {
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'Rostro no reconocido', 'Sin lectura válida', 'Alinea tu rostro dentro del óvalo guía', '', '');
-    return;
   }
 
-  const padron = JSON.parse(localStorage.getItem(KEYS.PADRON) || '{}');
-  const enrollees = Object.values(padron).filter(
-    c => Array.isArray(c.descriptor_facial) && c.descriptor_facial.length === descriptorVector.length
-  );
-
-  if (enrollees.length === 0) {
-    reproducirTono(false);
-    actualizarVisorColaborador(
-      'rechazo',
-      'Sin Biométricos 128D',
-      'Padrón sin rostros enrolados',
-      'Enrola la foto en Expediente (Radix Core) y actualiza el padrón',
-      '',
-      ''
-    );
-    return;
-  }
-
-  let mejorColab = null;
-  let mejorDist = Infinity;
-
-  enrollees.forEach(colab => {
-    let suma = 0;
-    for (let i = 0; i < descriptorVector.length; i++) {
-      const diff = Number(descriptorVector[i]) - Number(colab.descriptor_facial[i]);
-      suma += diff * diff;
-    }
-    const dist = Math.sqrt(suma);
-    if (dist < mejorDist) {
-      mejorDist = dist;
-      mejorColab = colab;
-    }
-  });
-
-  if (!mejorColab || mejorDist > UMBRAL_DISTANCIA_FACIAL) {
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'Rostro No Coincide', 'Sin coincidencia biométrica', 'Intenta con mejor iluminación o usa tu gafete QR', '', '');
-    return;
-  }
-
-  registrarMarcacionValidada(mejorColab, 'Facial');
-}
-
-function detenerCamara(textoEstado) {
-  clearTimeout(timerReposoCamara);
-  clearInterval(facialScanTimer);
-  const btn = document.getElementById('btnToggleCamara');
-  const msgEl = document.getElementById('camStatusText');
-
-  if (facialStream) {
-    facialStream.getTracks().forEach(t => t.stop());
-    facialStream = null;
-    document.getElementById('facialVideo').srcObject = null;
-  }
-
-  if (html5QrCode && camaraActiva && modoEscaneoActual === 'QR') {
-    return html5QrCode.stop().then(() => {
-      camaraActiva = false;
-      btn.textContent = 'Iniciar Cámara';
-      msgEl.style.display = 'block';
-      msgEl.textContent = textoEstado || 'Cámara detenida.';
-    }).catch(() => {
-      camaraActiva = false;
-      btn.textContent = 'Iniciar Cámara';
-    });
-  }
-
-  camaraActiva = false;
-  btn.textContent = 'Iniciar Cámara';
-  msgEl.style.display = 'block';
-  msgEl.textContent = textoEstado || 'Cámara detenida.';
-  return Promise.resolve();
-}
-
-function reiniciarTemporizadorReposo() {
-  clearTimeout(timerReposoCamara);
-  timerReposoCamara = setTimeout(() => {
-    detenerCamara('Cámara en reposo por ahorro de batería. Toca "Iniciar Cámara" para reactivar.');
-  }, TIEMPO_REPOSO_CAMARA_MS);
-}
-
-// Soporte nativo para lectores QR USB / Bluetooth (keyboard wedge)
-function iniciarEscuchaLectorUSB() {
-  document.addEventListener('keydown', function(e) {
-    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-
-    const ahora = Date.now();
-    if (ahora - ultimoKeyTimestamp > 200) bufferLectorUSB = '';
-    ultimoKeyTimestamp = ahora;
-
-    if (e.key === 'Enter' && bufferLectorUSB.length >= 6) {
-      const codigo = bufferLectorUSB;
-      bufferLectorUSB = '';
-      procesarLecturaQR(codigo);
-    } else if (e.key.length === 1) {
-      bufferLectorUSB += e.key;
-    }
-  });
-}
-
-// ====================================================
-// PROCESAMIENTO QR (COLABORADOR + GAFETE VISITANTE)
-// ====================================================
-function procesarLecturaQR(textoQR) {
-  let datosQR = null;
-  try {
-    datosQR = JSON.parse(textoQR);
-  } catch (e) {
-    // Puede ser código plano de un gafete genérico de visitante
-    const gafas = JSON.parse(localStorage.getItem(KEYS.PADRON_VISITANTES) || '[]');
-    const gafetePlano = gafas.find(g => g.codigo_qr === textoQR || g.id_gafete === textoQR);
-    if (gafetePlano) {
-      procesarGafeteVisitanteQR(gafetePlano);
+  function generarPin() {
+    const id = document.getElementById('selectorDispositivo').value;
+    const boton = document.getElementById('btnGenerar');
+    if (!id) {
+      mostrarMensaje('Selecciona un dispositivo de la lista.', true);
       return;
     }
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'QR Inválido', 'Código no reconocido', 'Verifica que sea un gafete oficial Radix', '', '');
-    return;
+
+    boton.disabled = true;
+    boton.textContent = 'Generando enlace seguro...';
+    mostrarMensaje('Creando PIN temporal de 5 minutos y token en caché...', false);
+
+    const urlKiosco = ES_GAS ? '' : new URL('asistencia.html', window.location.href).href.split('?')[0];
+    const apiUrl = ES_GAS ? '' : obtenerApiUrl();
+
+    invocarChecador(
+      'generar_pin',
+      'generarPin',
+      [token, id, urlKiosco, apiUrl],
+      { token_sesion: token, id_dispositivo: id, url_kiosco: urlKiosco, api_url: apiUrl }
+    )
+      .then(function(res) {
+        boton.disabled = false;
+        boton.textContent = 'Generar Enlace + PIN de Activación';
+
+        if (!res || res.correcto !== true || !res.pin_visible || !res.url_activacion) {
+          mostrarMensaje('No se recibió un enlace de activación válido.', true);
+          return;
+        }
+
+        document.getElementById('lblPinGenerado').textContent = res.pin_visible;
+        document.getElementById('lblVigenciaMin').textContent = res.duracion_minutos || 5;
+        document.getElementById('inpUrlActivacion').value = res.url_activacion;
+        const lnk = document.getElementById('lnkAbrirActivacion');
+        if (lnk) lnk.href = res.url_activacion;
+        document.getElementById('panelPinResultado').classList.add('visible');
+        mostrarMensaje('Enlace y PIN generados correctamente para ' + id + '.', false);
+      })
+      .catch(function(err) {
+        boton.disabled = false;
+        boton.textContent = 'Generar Enlace + PIN de Activación';
+        mostrarError(err);
+      });
   }
 
-  // QR Genérico de Visitante
-  if (datosQR.tipo === 'VISITANTE' || datosQR.id_gafete) {
-    const gafas = JSON.parse(localStorage.getItem(KEYS.PADRON_VISITANTES) || '[]');
-    const idGaf = String(datosQR.id_gafete || '').trim();
-    const cod = String(datosQR.codigo || datosQR.token || '').trim();
-    const gafete = gafas.find(g => g.id_gafete === idGaf || (cod && g.codigo_qr === cod));
-    if (!gafete) {
-      reproducirTono(false);
-      actualizarVisorColaborador('rechazo', 'Gafete No Vigente', 'Visitante no registrado', 'Solicita activación en Recepción', '', '');
+  function copiarUrlActivacion() {
+    const inp = document.getElementById('inpUrlActivacion');
+    if (!inp.value) return;
+    navigator.clipboard.writeText(inp.value).then(() => {
+      mostrarMensaje('Enlace de activación copiado al portapapeles.', false);
+    });
+  }
+
+  function abrirModalNuevo() {
+    document.getElementById('msgModalDisp').textContent = '';
+    document.getElementById('modalNuevoDisp').classList.add('open');
+  }
+
+  function cerrarModalNuevo() {
+    document.getElementById('modalNuevoDisp').classList.remove('open');
+  }
+
+  function guardarNuevoDispositivo() {
+    const nombre = document.getElementById('inpDispNombre').value.trim();
+    const ubicacion = document.getElementById('inpDispUbicacion').value.trim();
+    const tipo_equipo = document.getElementById('inpDispEquipo').value;
+    const tipo_registro = document.getElementById('inpDispTipoReg').value;
+    const evento = document.getElementById('inpDispEvento').value;
+    const permite_manual = Boolean(document.getElementById('inpDispPermiteManual').checked);
+    const msg = document.getElementById('msgModalDisp');
+    const btn = document.getElementById('btnGuardarDisp');
+
+    msg.textContent = '';
+    if (!nombre || !ubicacion) {
+      msg.textContent = 'Nombre y ubicación son obligatorios.';
       return;
     }
-    procesarGafeteVisitanteQR(gafete);
-    return;
-  }
 
-  // QR Oficial de Colaborador
-  const idPersona = String(datosQR.id_persona || '').trim();
-  const tokenQR = String(datosQR.token || '').trim();
-  const padron = JSON.parse(localStorage.getItem(KEYS.PADRON) || '{}');
-  const colaborador = padron[idPersona];
+    btn.disabled = true;
+    btn.textContent = 'Guardando...';
 
-  if (!colaborador || colaborador.token !== tokenQR) {
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'Acceso Denegado', 'Gafete inactivo o baja', 'Contacta a Recursos Humanos', '', '');
-    return;
-  }
-
-  registrarMarcacionValidada(colaborador, 'QR');
-}
-
-function procesarGafeteVisitanteQR(gafete) {
-  const visita = gafete.visita_activa;
-  if (!visita) {
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'Gafete Sin Asignar', gafete.etiqueta || gafete.id_gafete, 'El gafete no tiene una visita activa asignada', '', '');
-    return;
-  }
-  if (!visita.permitido_en_terminal) {
-    reproducirTono(false);
-    actualizarVisorColaborador(
-      'rechazo',
-      'Puerta No Autorizada',
-      visita.nombre,
-      'Tu gafete (' + gafete.id_gafete + ') no tiene acceso permitido en esta terminal',
-      '',
-      ''
-    );
-    return;
-  }
-
-  registrarMarcacionValidada({
-    id_persona: visita.id_visita,
-    nombre: visita.nombre,
-    departamento: 'Externos · ' + (visita.empresa || 'Visitante'),
-    puesto: 'Anfitrión: ' + (visita.anfitrion || 'Recepción'),
-    rol_emergencia: visita.tipo || 'Visitante',
-    archivo_json: '',
-    foto: '',
-    es_visitante: true,
-    id_gafete: gafete.id_gafete
-  }, 'QR Visitante');
-}
-
-// ====================================================
-// CAPTURA MANUAL PROTEGIDA POR TABLA 'usuario'
-// ====================================================
-function desbloquearModoManual() {
-  const usr = document.getElementById('inpAuthUsuario').value.trim();
-  const pwd = document.getElementById('inpAuthPassword').value.trim();
-  const btn = document.getElementById('btnDesbloquearManual');
-  const errBox = document.getElementById('msgManualError');
-
-  errBox.style.display = 'none';
-  if (!usr || !pwd) {
-    errBox.textContent = 'Ingresa usuario y contraseña de autorización.';
-    errBox.style.display = 'block';
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = '...';
-
-  const tokDisp = localStorage.getItem(KEYS.TOKEN_DISPOSITIVO);
-  const idBd = localStorage.getItem(KEYS.ID_BD);
-  const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
-
-  invocarChecador(
-    'validar_manual',
-    'validarUsuarioManualKioscoServidor',
-    [tokDisp, idBd, usr, pwd, eco],
-    { token_dispositivo: tokDisp, id_bd_asistencia: idBd, usuario: usr, password: pwd, ecosistema: eco }
-  )
-    .then(function(resp) {
-      btn.disabled = false;
-      btn.textContent = 'Acceder';
-      if (!resp || !resp.autorizado) {
-        errBox.textContent = (resp && resp.mensaje) ? resp.mensaje : 'Credenciales inválidas.';
-        errBox.style.display = 'block';
-        return;
-      }
-      operadorManualActual = resp.nombre_autorizador || resp.usuario;
-      document.getElementById('inpAuthUsuario').value = '';
-      document.getElementById('inpAuthPassword').value = '';
-      document.getElementById('manualAuthGate').style.display = 'none';
-      document.getElementById('manualOperacionPanel').style.display = 'block';
-      const lbl = document.getElementById('lblManualAutorizado');
-      lbl.textContent = 'Autorizado: ' + operadorManualActual;
-      lbl.style.display = 'inline';
+    const datos = { nombre, ubicacion, tipo_equipo, tipo_registro, evento, permite_manual };
+    invocarChecador('crear_dispositivo', 'crearDispositivoRapidoServidor', [token, datos], {
+      token_sesion: token,
+      datos: datos
     })
-    .catch(function(err) {
-      btn.disabled = false;
-      btn.textContent = 'Acceder';
-      errBox.textContent = (err && err.message) ? err.message : 'Error validando usuario.';
-      errBox.style.display = 'block';
-    });
-}
-
-function bloquearModoManual() {
-  operadorManualActual = null;
-  document.getElementById('manualOperacionPanel').style.display = 'none';
-  document.getElementById('lblManualAutorizado').style.display = 'none';
-  if (infoDispositivoActual && infoDispositivoActual.permite_manual) {
-    document.getElementById('manualAuthGate').style.display = 'grid';
-  }
-}
-
-function cambiarTipoManual(tipo) {
-  const esColab = tipo === 'colaborador';
-  document.getElementById('tabManualColab').className = 'manual-tab-btn' + (esColab ? ' active' : '');
-  document.getElementById('tabManualVisitante').className = 'manual-tab-btn' + (!esColab ? ' active' : '');
-  document.getElementById('formManualColab').style.display = esColab ? 'grid' : 'none';
-  document.getElementById('formManualVisitante').style.display = esColab ? 'none' : 'grid';
-}
-
-function registrarMarcacionManualColaborador() {
-  if (!operadorManualActual) return;
-  const idInput = document.getElementById('inpManualId').value.trim();
-  const eventoOverride = document.getElementById('selManualEventoColab').value.trim();
-  if (!idInput) return;
-
-  const padron = JSON.parse(localStorage.getItem(KEYS.PADRON) || '{}');
-  const colaborador = padron[idInput];
-  if (!colaborador) {
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'No Encontrado', 'ID ' + idInput, 'Colaborador no activo en padrón', '', '');
-    return;
+      .then(function() {
+        btn.disabled = false;
+        btn.textContent = 'Guardar dispositivo';
+        document.getElementById('inpDispNombre').value = '';
+        document.getElementById('inpDispUbicacion').value = '';
+        cerrarModalNuevo();
+        mostrarMensaje('Dispositivo registrado correctamente.', false);
+        cargarDispositivos();
+      })
+      .catch(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Guardar dispositivo';
+        msg.textContent = (err && err.message) ? err.message : 'Error al registrar.';
+      });
   }
 
-  document.getElementById('inpManualId').value = '';
-  registrarMarcacionValidada(colaborador, 'Manual', eventoOverride, operadorManualActual);
-}
-
-function registrarVisitaManual() {
-  if (!operadorManualActual) return;
-  const nombre = document.getElementById('inpVisNombre').value.trim();
-  const empresa = document.getElementById('inpVisEmpresa').value.trim() || 'Visitante';
-  const anfitrion = document.getElementById('inpVisAnfitrion').value.trim() || 'Recepción';
-  const tipo = document.getElementById('selVisTipo').value;
-  const idGafete = document.getElementById('selVisGafete').value;
-
-  if (!nombre) {
-    reproducirTono(false);
-    actualizarVisorColaborador('rechazo', 'Dato Faltante', 'Nombre requerido', 'Escribe el nombre del visitante para registrar ingreso', '', '');
-    return;
+  function mostrarMensaje(texto, esError) {
+    const el = document.getElementById('mensaje');
+    el.textContent = texto || '';
+    el.className = 'mensaje' + (esError ? ' error' : '');
   }
 
-  const tokDisp = localStorage.getItem(KEYS.TOKEN_DISPOSITIVO);
-  const idBd = localStorage.getItem(KEYS.ID_BD);
-  const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
-  const datosVisita = {
-    nombre: nombre,
-    empresa: empresa,
-    anfitrion: anfitrion,
-    tipo: tipo,
-    id_gafete: idGafete,
-    autorizado_por: operadorManualActual
-  };
-
-  invocarChecador(
-    'registrar_visita_manual',
-    'registrarVisitaManualKioscoServidor',
-    [tokDisp, idBd, datosVisita, eco],
-    { token_dispositivo: tokDisp, id_bd_asistencia: idBd, datos_visita: datosVisita, ecosistema: eco }
-  )
-    .then(function() {
-      document.getElementById('inpVisNombre').value = '';
-      document.getElementById('inpVisEmpresa').value = '';
-      document.getElementById('inpVisAnfitrion').value = '';
-      reproducirTono(true);
-      actualizarVisorColaborador(
-        'exito',
-        'Visita Registrada',
-        nombre,
-        tipo + ' · ' + empresa + ' (Anfitrión: ' + anfitrion + ')',
-        formatearHora(new Date()) + ' hrs',
-        ''
-      );
-      sincronizarPadronLocal();
-    })
-    .catch(function(err) {
-      reproducirTono(false);
-      actualizarVisorColaborador('rechazo', 'Error en Visita', nombre, (err && err.message) || 'No se pudo guardar visita', '', '');
-    });
-}
-
-// ====================================================
-// REGISTRO DE MARCACIÓN Y VISOR VISUAL
-// ====================================================
-function registrarMarcacionValidada(persona, metodo, eventoOverride, autorizadoPor) {
-  const ahora = new Date();
-  const ultimosPases = JSON.parse(localStorage.getItem(KEYS.ULTIMOS_PASES) || '{}');
-  const ultimoTimestamp = ultimosPases[persona.id_persona] || 0;
-
-  if ((ahora.getTime() - ultimoTimestamp) / 60000 < MINUTOS_ANTIPASSBACK) {
-    reproducirTono(false);
-    actualizarVisorColaborador(
-      'rechazo',
-      'Pase Duplicado',
-      persona.nombre,
-      'Ya registraste marcación hace menos de ' + MINUTOS_ANTIPASSBACK + ' min',
-      formatearHora(ahora),
-      persona.foto
-    );
-    return;
-  }
-
-  ultimosPases[persona.id_persona] = ahora.getTime();
-  localStorage.setItem(KEYS.ULTIMOS_PASES, JSON.stringify(ultimosPases));
-
-  const eventoFinal = eventoOverride || (infoDispositivoActual ? infoDispositivoActual.evento : 'Pase');
-  const marcacion = {
-    id_marcacion: (crypto && crypto.randomUUID) ? crypto.randomUUID() : (persona.id_persona + '_' + ahora.getTime()),
-    id_persona: persona.id_persona,
-    nombre: persona.nombre,
-    departamento: persona.departamento || '',
-    puesto: persona.puesto || '',
-    rol_emergencia: persona.rol_emergencia || '',
-    foto: persona.foto || '',
-    es_visitante: Boolean(persona.es_visitante),
-    id_gafete: persona.id_gafete || '',
-    archivo_json: persona.archivo_json || '',
-    fecha: formatearFechaISO(ahora),
-    hora: formatearHora(ahora),
-    timestamp: ahora.toISOString(),
-    id_dispositivo: infoDispositivoActual ? infoDispositivoActual.id_dispositivo : '',
-    ubicacion: infoDispositivoActual ? infoDispositivoActual.ubicacion : '',
-    evento: eventoFinal,
-    metodo: metodo || 'QR',
-    autorizado_por: autorizadoPor || '',
-    lat: ultimaGeo ? ultimaGeo.lat : null,
-    lng: ultimaGeo ? ultimaGeo.lng : null,
-    precision_m: ultimaGeo ? ultimaGeo.precision_m : null
-  };
-
-  const cola = JSON.parse(localStorage.getItem(KEYS.COLA) || '[]');
-  cola.push(marcacion);
-  localStorage.setItem(KEYS.COLA, JSON.stringify(cola));
-  actualizarContadorCola();
-
-  reproducirTono(true);
-  const puestoDepto = [persona.puesto, persona.departamento].filter(Boolean).join(' · ');
-  const etiquetaEvento = eventoFinal + ' (' + (metodo || 'QR') + ')';
-
-  actualizarVisorColaborador(
-    'exito',
-    etiquetaEvento,
-    persona.nombre,
-    puestoDepto || ('ID ' + persona.id_persona),
-    marcacion.hora + ' hrs',
-    persona.foto
-  );
-}
-
-function actualizarVisorColaborador(tipo, badge, nombre, detalle, hora, urlFoto) {
-  const tarjeta = document.getElementById('tarjetaPase');
-  const img = document.getElementById('paseFoto');
-  const iniciales = document.getElementById('paseIniciales');
-
-  tarjeta.className = 'panel-bienvenida ' + tipo;
-  document.getElementById('paseBadge').textContent = badge;
-  document.getElementById('paseNombre').textContent = nombre;
-  document.getElementById('paseDetalle').textContent = detalle;
-  document.getElementById('paseHora').textContent = hora;
-
-  if (urlFoto && (urlFoto.startsWith('http') || urlFoto.startsWith('data:image/'))) {
-    img.src = urlFoto;
-    img.style.display = 'block';
-    iniciales.style.display = 'none';
-  } else {
-    img.style.display = 'none';
-    iniciales.style.display = 'block';
-    iniciales.textContent = obtenerIniciales(nombre);
-  }
-
-  clearTimeout(timerResetTarjeta);
-  timerResetTarjeta = setTimeout(() => {
-    tarjeta.className = 'panel-bienvenida';
-    img.style.display = 'none';
-    iniciales.style.display = 'block';
-    iniciales.textContent = modoEscaneoActual === 'FACIAL' ? 'BIO' : 'QR';
-    document.getElementById('paseBadge').textContent = 'Esperando lectura';
-    document.getElementById('paseNombre').textContent = 'Acerca tu gafete o rostro al lector';
-    document.getElementById('paseDetalle').textContent = 'Escaneo automático por cámara, biometría facial o lector USB';
-    document.getElementById('paseHora').textContent = '--:--:--';
-  }, 5000);
-}
-
-function obtenerIniciales(nombre) {
-  const partes = String(nombre || '').trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return 'QR';
-  if (partes.length === 1) return partes[0].substring(0, 2).toUpperCase();
-  return (partes[0].charAt(0) + partes[1].charAt(0)).toUpperCase();
-}
-
-function reproducirTono(esExito) {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = esExito ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(esExito ? 880 : 260, ctx.currentTime);
-    if (esExito) osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.09);
-    gain.gain.setValueAtTime(0.14, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.26);
-  } catch (e) {}
-}
-
-// ====================================================
-// ENVÍO POR PAQUETES (BATCH MULTI-TENANT)
-// ====================================================
-function iniciarMotorPaquetes() {
-  setInterval(enviarPaqueteAlServidor, INTERVALO_ENVIO_MS);
-  setInterval(sincronizarPadronLocal, INTERVALO_PADRON_MS);
-}
-
-function enviarPaqueteAlServidor() {
-  if (enviandoPaquete) return;
-  const cola = JSON.parse(localStorage.getItem(KEYS.COLA) || '[]');
-  const tokDisp = localStorage.getItem(KEYS.TOKEN_DISPOSITIVO);
-  const idBd = localStorage.getItem(KEYS.ID_BD);
-  const eco = localStorage.getItem(KEYS.ECOSISTEMA) || 'GOOGLE';
-  if (cola.length === 0 || !tokDisp || !idBd) return;
-
-  enviandoPaquete = true;
-  const loteAEnviar = cola.slice(0, 25);
-  const idsEnviados = new Set(loteAEnviar.map(m => m.id_marcacion));
-
-  invocarChecador(
-    'procesar_marcaciones',
-    'procesarPaqueteMarcaciones',
-    [tokDisp, loteAEnviar, idBd, eco],
-    {
-      token_dispositivo: tokDisp,
-      lote_marcaciones: loteAEnviar,
-      id_bd_asistencia: idBd,
-      ecosistema: eco
+  function mostrarError(err) {
+    const msg = (err && err.message) ? err.message : 'Ocurrió un error en el servidor.';
+    mostrarMensaje(msg, true);
+    if (/expirado|no válida/i.test(msg)) {
+      localStorage.removeItem('radix_token_sesion');
+      localStorage.removeItem('radix_perfil');
+      setTimeout(() => { irAPagina('login'); }, 1500);
     }
-  )
-    .then(function(resp) {
-      enviandoPaquete = false;
-      if (resp && resp.correcto) {
-        const colaActual = JSON.parse(localStorage.getItem(KEYS.COLA) || '[]');
-        const restantes = colaActual.filter(m => !idsEnviados.has(m.id_marcacion));
-        localStorage.setItem(KEYS.COLA, JSON.stringify(restantes));
-        actualizarContadorCola();
-      }
-    })
-    .catch(function() { enviandoPaquete = false; });
-}
+  }
 
-function actualizarContadorCola() {
-  const cola = JSON.parse(localStorage.getItem(KEYS.COLA) || '[]');
-  document.getElementById('indicadorCola').textContent = 'Cola: ' + cola.length + ' pendientes';
-}
-
-function formatearFechaISO(f) {
-  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
-}
-
-function formatearHora(f) {
-  return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}:${String(f.getSeconds()).padStart(2, '0')}`;
-}
+  function cerrarSesion() {
+    invocarChecador('cerrar_sesion', 'cerrarSesion', [token], { token_sesion: token })
+      .catch(function() {})
+      .finally(function() {
+        localStorage.removeItem('radix_token_sesion');
+        localStorage.removeItem('radix_perfil');
+        localStorage.removeItem('radix_cliente_id');
+        localStorage.removeItem('radix_empresa');
+        irAPagina('login');
+      });
+  }
 </script>
 </body>
 </html>
