@@ -1567,13 +1567,15 @@ function registrarMarcacionValidada(persona, metodo, eventoOverride, autorizadoP
 
   reproducirTono(true);
   const puestoDepto = [persona.puesto, persona.departamento].filter(Boolean).join(' · ');
+  const numLbl = persona.numero_empleado ? ('No. ' + persona.numero_empleado) : '';
+  const detallePase = [numLbl, puestoDepto].filter(Boolean).join(' · ') || ('ID ' + persona.id_persona);
   const etiquetaEvento = eventoFinal + ' (' + (metodo || 'QR') + ')';
 
   actualizarVisorColaborador(
     'exito',
     etiquetaEvento,
     persona.nombre,
-    puestoDepto || ('ID ' + persona.id_persona),
+    detallePase,
     marcacion.hora + ' hrs',
     persona.foto
   );
