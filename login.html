@@ -6,19 +6,15 @@
   <title>Radix Asistencia · Acceso Terminal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
     body {
       margin: 0;
       min-height: 100vh;
-      background-color: #dff4ee;
-      background-image: linear-gradient(135deg, #e7f6ea 0%, #ccefe9 55%, #b1e4e0 100%);
-      background-size: cover;
-      background-position: center;
-      background-repeat: no-repeat;
+      background: linear-gradient(135deg, rgba(238,250,253,.82), rgba(163,220,233,.82)), url("portada-login.webp") center/cover no-repeat;
       font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
-      color: #0d3b38;
+      color: #f8faf9;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -26,75 +22,67 @@
     }
     .card {
       width: 100%;
-      max-width: 540px;
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.9);
+      max-width: 440px;
+      margin: auto;
+      background: #ffffff;
       color: #16241e;
-      border-radius: 26px;
-      padding: 34px 32px;
-      box-shadow: 0 24px 60px rgba(13, 59, 56, 0.14);
+      border-radius: 24px;
+      padding: 32px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
     }
     .brand {
       display: flex;
       align-items: center;
-      gap: 16px;
-      margin-bottom: 18px;
+      gap: 12px;
+      margin-bottom: 22px;
     }
     .logo {
-      width: 68px;
-      height: 68px;
-      border-radius: 18px;
-      background: transparent;
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: #163d32;
+      color: #ffffff;
       display: flex;
       align-items: center;
       justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
       flex-shrink: 0;
-      overflow: hidden;
-    }
-    .logo img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
     }
     .brand-txt h1 {
       margin: 0;
-      font-family: 'Plus Jakarta Sans', 'DM Sans', sans-serif;
-      font-size: 24px;
+      font-size: 19px;
       font-weight: 800;
-      letter-spacing: -0.4px;
-      color: #0d3b38;
+      letter-spacing: -0.3px;
+      color: #10261f;
     }
     .brand-txt p {
-      margin: 3px 0 0;
-      font-size: 14px;
-      font-weight: 500;
-      color: #466660;
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: #5f726a;
     }
     .desc {
       margin: 0 0 20px;
       font-size: 13px;
-      line-height: 1.55;
-      color: #244743;
-      background: #e2f1ee;
-      border: 1px solid #c5e2dc;
+      line-height: 1.5;
+      color: #4f6159;
+      background: #f3f7f4;
+      border: 1px solid #e1ebe4;
       border-radius: 14px;
-      padding: 13px 16px;
+      padding: 12px 14px;
     }
     label {
       display: block;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
-      color: #153833;
-      margin-bottom: 7px;
+      color: #294037;
+      margin-bottom: 6px;
     }
     input[type="email"],
     input[type="url"] {
       width: 100%;
       height: 48px;
-      border: 1.5px solid #b8d8d2;
-      background: rgba(255, 255, 255, 0.92);
+      border: 1.5px solid #cfdcd4;
       border-radius: 12px;
       padding: 0 14px;
       font: 500 14px 'DM Sans', sans-serif;
@@ -104,8 +92,8 @@
     }
     input[type="email"]:focus,
     input[type="url"]:focus {
-      border-color: #00998c;
-      box-shadow: 0 0 0 3px rgba(0, 153, 140, 0.16);
+      border-color: #163d32;
+      box-shadow: 0 0 0 3px rgba(22, 61, 50, 0.14);
     }
     .alerta {
       display: none;
@@ -121,62 +109,33 @@
     }
     .alerta.visible { display: block; }
     button {
-      margin-top: 20px;
+      margin-top: 18px;
       width: 100%;
-      height: 50px;
+      height: 48px;
       border: 0;
-      border-radius: 14px;
-      background: #00998c;
+      border-radius: 12px;
+      background: #163d32;
       color: #ffffff;
-      font: 700 15px 'DM Sans', sans-serif;
+      font: 700 14px 'DM Sans', sans-serif;
       cursor: pointer;
-      box-shadow: 0 10px 24px rgba(0, 153, 140, 0.22);
-      transition: background 0.18s, transform 0.12s;
+      transition: background 0.2s, transform 0.1s;
     }
-    button:hover { background: #007f74; }
+    button:hover { background: #1e5243; }
     button:active { transform: scale(0.99); }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .nota-footer {
       margin-top: 18px;
       text-align: center;
-      font-size: 12px;
-      color: #5b7873;
-      font-weight: 500;
+      font-size: 11px;
+      color: #7c8d85;
     }
   </style>
-  <script>
-    window.RADIX_ASSETS_MAP = <?!= JSON.stringify(typeof RADIX_ASSETS !== 'undefined' ? RADIX_ASSETS : {}) ?>;
-  </script>
 </head>
-<body id="checador-login-body">
+<body>
 
   <main class="card">
     <div class="brand">
-      <div class="logo">
-        <img
-          id="imgLogoChecador"
-          data-radix-asset="asistencia"
-          alt="Radix Asistencia"
-          referrerPolicy="no-referrer"
-          style="display:none;"
-          onload="this.style.display='block'; if(this.nextElementSibling) this.nextElementSibling.style.display='none';"
-          onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='block';"
-        >
-        <svg viewBox="0 0 64 64" style="width:58px;height:58px;" aria-hidden="true">
-          <defs>
-            <linearGradient id="chkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#10b981"/>
-              <stop offset="50%" stop-color="#06b6d4"/>
-              <stop offset="100%" stop-color="#6366f1"/>
-            </linearGradient>
-          </defs>
-          <rect x="25" y="6" width="14" height="5" rx="2" fill="url(#chkGrad)"/>
-          <rect x="29" y="10" width="6" height="5" fill="url(#chkGrad)"/>
-          <circle cx="32" cy="36" r="20" fill="#ffffff" stroke="url(#chkGrad)" stroke-width="4.5"/>
-          <path d="M23 36 L29.5 42.5 L42 29" fill="none" stroke="url(#chkGrad)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M48 16 C50 11, 56 10, 58 14 C55 18, 51 19, 48 16 Z" fill="#10b981"/>
-        </svg>
-      </div>
+      <div class="logo">R</div>
       <div class="brand-txt">
         <h1>Radix Asistencia · Checador</h1>
         <p>Vinculación segura de terminales</p>
@@ -220,20 +179,6 @@
   </main>
 
   <script>
-    (function hidratarAssetsChecadorLogin() {
-      var map = window.RADIX_ASSETS_MAP || {};
-      var bgUrl = map.portada_login || map.fondo_interior || '';
-      var bodyEl = document.getElementById('checador-login-body');
-      if (bodyEl && bgUrl) {
-        bodyEl.style.backgroundImage =
-          "linear-gradient(135deg, rgba(235, 250, 244, 0.24) 0%, rgba(203, 239, 232, 0.18) 100%), url('" + bgUrl + "')";
-      }
-      var logoEl = document.getElementById('imgLogoChecador');
-      if (logoEl && map.asistencia) {
-        logoEl.src = map.asistencia;
-      }
-    })();
-
     const RAW_APP_URL = "<?= obtenerUrlAplicacion() ?>";
     const ES_GAS = !RAW_APP_URL.includes("<?=") && typeof google !== 'undefined' && Boolean(google.script && google.script.run);
     const API_STORAGE_KEY = 'radix_checador_api_url';
@@ -250,8 +195,8 @@
       const bloqueApi = document.getElementById('bloqueApiExterna');
       const inpApi = document.getElementById('inpApiExecUrl');
       if (!ES_GAS && bloqueApi && inpApi) {
-        bloqueApi.style.display = 'block';
         inpApi.value = localStorage.getItem(API_STORAGE_KEY) || '';
+        bloqueApi.style.display = inpApi.value ? 'none' : 'block';
       }
 
       // Si esta tablet ya cuenta con vinculación activa, redirigir directo al Kiosco
@@ -365,5 +310,5 @@
         });
     }
   </script>
-</body>
+<script>function cargarAssetsRadix(){var u=localStorage.getItem('radix_checador_api_url');if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({accion:'obtener_assets'})}).then(r=>r.json()).then(d=>{var a=d.assets||{};if(a.fondo_interior||a.portada_login)document.body.style.backgroundImage="url('"+(a.fondo_interior||a.portada_login)+"')";var ic=a.asistencia||a.icono_512;if(ic)document.querySelectorAll('.brand-mark,.logo,.brand-logo').forEach(e=>e.innerHTML="<img src='"+ic+"' style='width:100%;height:100%;object-fit:contain'>");}).catch(()=>{});}window.addEventListener('load',cargarAssetsRadix);</script></body>
 </html>

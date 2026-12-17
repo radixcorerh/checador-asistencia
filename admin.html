@@ -11,25 +11,19 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      background-color: #eef7f4;
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
+      background: linear-gradient(135deg, rgba(238,250,253,.78), rgba(163,220,233,.78)), url("portada-login.webp") center/cover fixed no-repeat;
       font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
       color: #1b2b24;
     }
     header {
-      background: linear-gradient(120deg, #0c2f2c 0%, #163d32 100%);
-      background-size: cover;
-      background-position: center;
+      background: #0a4f66;
       color: #ffffff;
       padding: 16px 24px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      box-shadow: 0 4px 16px rgba(10, 40, 36, 0.16);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
     }
     header b { font-size: 17px; font-weight: 800; }
     header small { color: #b9d1c4; font-size: 12px; display: block; margin-top: 2px; }
@@ -39,13 +33,13 @@
       border: 0;
       border-radius: 10px;
       padding: 10px 16px;
-      background: #163d32;
+      background: #0a4f66;
       color: #ffffff;
       font: 700 13px 'DM Sans', sans-serif;
       cursor: pointer;
       transition: background 0.15s, opacity 0.15s;
     }
-    button:hover { background: #1d5142; }
+    button:hover { background: #0d627a; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     .btn-ghost {
       background: rgba(255, 255, 255, 0.14);
@@ -54,7 +48,7 @@
     .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
     .btn-sec {
       background: #eef3ef;
-      color: #163d32;
+      color: #0a4f66;
       border: 1px solid #d5e0d9;
     }
     .btn-sec:hover { background: #e2ebe5; }
@@ -80,11 +74,12 @@
       align-items: flex-end;
       gap: 12px;
     }
-    h1 { margin: 0; font-size: 24px; font-weight: 800; color: #10261f; }
+    h1 { margin: 0; font-size: 24px; font-weight: 800; color: #06384a; }
     .subtitulo { margin: 4px 0 0; color: #5d6f67; font-size: 13px; }
     .card {
-      background: #ffffff;
-      border: 1px solid #dde6e0;
+      background: rgba(255,255,255,.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255,255,255,.85);
       border-radius: 18px;
       padding: 22px;
       box-shadow: 0 4px 16px rgba(22, 61, 50, 0.04);
@@ -97,7 +92,7 @@
       gap: 10px;
       margin-bottom: 14px;
     }
-    .card-head h3 { margin: 0; font-size: 16px; color: #133128; }
+    .card-head h3 { margin: 0; font-size: 16px; color: #06384a; }
 
     .tabla { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 680px; }
@@ -141,7 +136,7 @@
       color: #264035;
       cursor: pointer;
     }
-    .check-row input { width: 16px; height: 16px; margin: 0; accent-color: #163d32; }
+    .check-row input { width: 16px; height: 16px; margin: 0; accent-color: #0a4f66; }
     .pin-panel {
       display: none;
       margin-top: 18px;
@@ -155,7 +150,7 @@
       font-size: 38px;
       font-weight: 800;
       letter-spacing: 8px;
-      color: #163d32;
+      color: #0a4f66;
       background: #ffffff;
       display: inline-block;
       padding: 10px 22px;
@@ -194,42 +189,33 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
     }
   </style>
-  <script>
-    window.RADIX_ASSETS_MAP = <?!= JSON.stringify(typeof RADIX_ASSETS !== 'undefined' ? RADIX_ASSETS : {}) ?>;
-  </script>
-</head>
-<body id="checador-admin-body">
 
-<header id="checador-admin-header">
-  <div style="display:flex; align-items:center; gap:12px;">
-    <img id="imgAdminAsistenciaIcon" data-radix-asset="asistencia" alt="Radix Asistencia" referrerpolicy="no-referrer" style="width:36px; height:36px; object-fit:contain; border-radius:10px; background:rgba(255,255,255,0.92); padding:3px; display:none;" onload="this.style.display='block';" onerror="this.style.display='none';">
-    <div>
-      <b>Radix Asistencia · Administración</b>
-      <small id="lblEmpresaHeader">Cargando empresa...</small>
-    </div>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body{background:linear-gradient(135deg,rgba(238,250,253,.72),rgba(163,220,233,.72)),url("portada-login.webp") center/cover fixed no-repeat!important;font-family:Inter,system-ui,sans-serif!important;color:#06384a!important}
+    header{background:linear-gradient(100deg,#0a4f66,#0a4f66 62%,#7fd4e0)!important;color:#fff!important;box-shadow:0 10px 30px rgba(7,63,82,.18)!important}
+    h1,h2,h3,header b{font-family:Poppins,Inter,sans-serif!important;color:#06384a}
+    header b,header small{color:#fff!important}
+    .card,.panel,.kiosco-card,main>section{background:rgba(255,255,255,.72)!important;backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.85)!important;border-radius:22px!important;box-shadow:0 18px 45px rgba(7,63,82,.12)!important}
+    button{background:#0a4f66!important;color:#fff!important;border-radius:12px!important;font-family:Inter,sans-serif!important;box-shadow:0 8px 20px rgba(10,79,102,.18)}
+    button:hover{background:#0d627a!important}
+    .btn-ghost,.btn-sec{background:rgba(255,255,255,.72)!important;color:#0a4f66!important;border:1px solid rgba(127,212,224,.8)!important}
+    input,select{background:rgba(255,255,255,.92)!important;border:1.5px solid #b3e4ee!important;border-radius:12px!important;color:#06384a!important}
+    th{color:#52707c!important} td{color:#06384a}
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <b>Radix Asistencia · Administración</b>
+    <small id="lblEmpresaHeader">Cargando empresa...</small>
   </div>
   <div class="header-actions">
     <button class="btn-ghost" onclick="cargarDispositivos()">Actualizar</button>
     <button class="btn-ghost" onclick="cerrarSesion()">Cerrar sesión</button>
   </div>
 </header>
-<script>
-  (function() {
-    var map = window.RADIX_ASSETS_MAP || {};
-    var bgUrl = map.fondo_interior || map.portada_login || '';
-    var menuUrl = map.menu_lateral || '';
-    var b = document.getElementById('checador-admin-body');
-    var h = document.getElementById('checador-admin-header');
-    var ic = document.getElementById('imgAdminAsistenciaIcon');
-    if (b && bgUrl) {
-      b.style.backgroundImage = "linear-gradient(135deg, rgba(242, 249, 246, 0.88), rgba(232, 245, 242, 0.9)), url('" + bgUrl + "')";
-    }
-    if (h && menuUrl) {
-      h.style.backgroundImage = "linear-gradient(120deg, rgba(8, 36, 38, 0.84), rgba(14, 52, 46, 0.86)), url('" + menuUrl + "')";
-    }
-    if (ic && map.asistencia) ic.src = map.asistencia;
-  })();
-</script>
 
 <main>
   <div class="top-bar">
@@ -709,5 +695,5 @@
       });
   }
 </script>
-</body>
+<script>function cargarAssetsRadix(){var u=localStorage.getItem('radix_checador_api_url');if(!u)return;fetch(u,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({accion:'obtener_assets'})}).then(r=>r.json()).then(d=>{var a=d.assets||{};if(a.fondo_interior||a.portada_login)document.body.style.backgroundImage="url('"+(a.fondo_interior||a.portada_login)+"')";var ic=a.asistencia||a.icono_512;if(ic)document.querySelectorAll('.brand-mark,.logo,.brand-logo').forEach(e=>e.innerHTML="<img src='"+ic+"' style='width:100%;height:100%;object-fit:contain'>");}).catch(()=>{});}window.addEventListener('load',cargarAssetsRadix);</script></body>
 </html>
